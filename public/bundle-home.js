@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.70.0',
+    version: '0.70.1',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4266,7 +4266,8 @@ window.Pages = (function () {
 // openWakeWord, speech to text, the conversation agent, text to speech). The pipeline id comes from local.js (C.voix).
 // Needs a secure page (HTTPS) for the microphone, and Fully Kiosk's "Enable Microphone Access".
 // States: 'repos' (nothing), 'eveil' (sound streams to the wake word stage), 'ecoute' (a sentence is being heard),
-// 'reflexion' (Home Assistant is answering), 'parle' (the answer plays).
+// 'reflexion' (Home Assistant is answering), 'parle' (the answer plays), 'attente' (the window is open and the tablet waits
+// for a voice before sending anything: speech to text invents words out of silence, so silence is never sent).
 window.Voix = (function () {
   'use strict';
   var C = window.TABLETTE, HA = window.HA, K = window.Commun;
@@ -4274,6 +4275,9 @@ window.Voix = (function () {
   var etat = 'repos', tour = 0, gestion = null, lienRun = 0, conversation = null, suite = false, reponduTour = 0;
   var micro = null, ctx = null, noeud = null, demarrage = null, son = null, fermeture = null, lignes = [];
   var bouton = null, fenetre = null;
+  // Voice detection on the tablet (only to know when to start sending): noise floor and level, in 16-bit units.
+  var bruit = 60, fort = 0, avant = [], finAttente = null, relances = 0;
+  var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
 
   function actif() { return !!(C.voix && C.voix.pipeline); }
   function veutEveil() { return actif() && HA.valeur(C.entites.ecouteEveil) === 'on'; }
@@ -4305,10 +4309,44 @@ window.Voix = (function () {
   }
   // One 80 ms chunk of 16 kHz PCM: prefixed with the handler id Home Assistant gave for this run.
   function morceau(pcm) {
+    var parle = niveau(pcm);
+    if (etat === 'attente') {
+      avant.push(pcm); if (avant.length > 6) { avant.shift(); }
+      if (parle) { window.clearTimeout(finAttente); lancer('stt'); }
+      return;
+    }
+    // A sentence run is starting: keep the sound until Home Assistant gives its handler id, then send it all.
+    if (etat === 'ecoute' && gestion === null) { avant.push(pcm); if (avant.length > 40) { avant.shift(); } return; }
     if (gestion === null || (etat !== 'eveil' && etat !== 'ecoute')) { return; }
+    if (avant.length) { avant.forEach(envoyerSon); avant = []; }
+    envoyerSon(pcm);
+  }
+  function envoyerSon(pcm) {
     var t = new Uint8Array(pcm.byteLength + 1);
     t[0] = gestion; t.set(new Uint8Array(pcm), 1);
     HA.binaire(t.buffer);
+  }
+  // Level of a chunk against the noise floor of the room. True after two loud chunks in a row (160 ms).
+  function niveau(pcm) {
+    var a = new Int16Array(pcm), s = 0, i, n = 0, rms;
+    for (i = 0; i < a.length; i += 4) { s += a[i] * a[i]; n++; }
+    rms = Math.sqrt(s / n);
+    if (rms < bruit * 2.5) { bruit = bruit * 0.97 + rms * 0.03; } else { bruit *= 1.0005; }
+    fort = rms > Math.max(bruit * 4, SEUIL_MIN) ? fort + 1 : 0;
+    return fort >= 2;
+  }
+  // The window is open: wait for a voice (up to ms), then hear the sentence. Nothing heard: the conversation ends.
+  function attendreVoix(ms) {
+    tour++; finSon(); etat = 'attente'; avant = []; fort = 0;
+    statut("Je t'écoute…"); dessiner();
+    window.clearTimeout(finAttente);
+    finAttente = window.setTimeout(function () {
+      if (etat !== 'attente') { return; }
+      etat = 'repos'; conversation = null;
+      statut(lignes.length ? '' : "Je n'ai rien entendu.");
+      fermerPlusTard(lignes.length ? 6000 : 3000);
+      dessiner();
+    }, ms);
   }
   // A lone handler byte tells Home Assistant the sound is over.
   function finSon() {
@@ -4337,8 +4375,10 @@ window.Voix = (function () {
     var n = ++tour, o;
     finSon();
     gestion = null; lienRun = HA.lien(); reponduTour = 0;
+    // The wake word stage stops after input.timeout seconds (3 by default): one hour here, then it starts again.
     o = { type: 'assist_pipeline/run', start_stage: stage, end_stage: 'tts', pipeline: C.voix.pipeline,
-      input: { sample_rate: 16000 }, timeout: stage === 'wake_word' ? 3600 : 60 };
+      input: { sample_rate: 16000, timeout: 3600 }, timeout: stage === 'wake_word' ? 3700 : 60 };
+    if (stage === 'wake_word') { avant = []; }
     if (stage !== 'wake_word' && conversation) { o.conversation_id = conversation; }
     etat = stage === 'wake_word' ? 'eveil' : 'ecoute';
     if (!HA.executer(o, function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); })) {
@@ -4359,7 +4399,7 @@ window.Voix = (function () {
       case 'wake_word-end':
         if (!d.wake_word_output || !d.wake_word_output.wake_word_id) { break; }
         if (window.fully && window.fully.stopScreensaver) { try { window.fully.stopScreensaver(); } catch (e) { /* nothing */ } }
-        conversation = null; lignes = [];
+        conversation = null; lignes = []; relances = 0;
         etat = 'ecoute'; bip(); ouvrirFenetre(); statut("J'écoute…");
         break;
       case 'stt-vad-end':
@@ -4396,7 +4436,7 @@ window.Voix = (function () {
   function erreur(n, code) {
     if (n !== tour) { return; }
     finSon();
-    if (etat === 'eveil') { etat = 'repos'; window.setTimeout(verifier, 3000); dessiner(); return; }
+    if (etat === 'eveil') { etat = 'repos'; window.setTimeout(verifier, code === 'wake-word-timeout' ? 200 : 3000); dessiner(); return; }
     // Nothing heard during a conversation: it ends quietly.
     if (code === 'stt-no-text-recognized' || code === 'stt-stream-failed' || code === 'wake-word-timeout') {
       statut(lignes.length ? '' : "Je n'ai rien entendu.");
@@ -4421,7 +4461,7 @@ window.Voix = (function () {
   // Otherwise the window stays a moment so the answer can be read, then listening for the wake word starts again.
   function finTour(n) {
     if (n !== tour) { return; }
-    if (suite && fenetre && reponduTour === n) { suite = false; lancer('stt'); bip(); return; }
+    if (suite && fenetre && reponduTour === n && relances < 6) { suite = false; relances++; bip(); attendreVoix(8000); return; }
     tour++; etat = 'repos'; suite = false;
     fermerPlusTard(10000);
     dessiner();
@@ -4430,6 +4470,7 @@ window.Voix = (function () {
 
   // Ends everything now (Close button, or the switch turned off).
   function arreter() {
+    window.clearTimeout(finAttente);
     tour++; finSon(); arreterSon(); etat = 'repos'; suite = false; conversation = null;
     fermerFenetre(); dessiner();
   }
@@ -4485,22 +4526,22 @@ window.Voix = (function () {
   function statut(t) {
     if (!fenetre) { return; }
     var s = fenetre.querySelector('.vx-s');
-    s.textContent = t; s.className = 'vx-s' + (t ? '' : ' vide') + (etat === 'ecoute' ? ' ecoute' : '');
+    s.textContent = t; s.className = 'vx-s' + (t ? '' : ' vide') + (etat === 'ecoute' || etat === 'attente' ? ' ecoute' : '');
   }
 
   // ===== The button in the left column =====
   function dessiner() {
     if (!bouton) { return; }
-    bouton.className = 'ri vx-b' + (etat === 'ecoute' || etat === 'reflexion' || etat === 'parle' ? ' ici' : '') + (etat === 'eveil' ? ' eveil' : '') + (etat === 'ecoute' ? ' vx-ecoute' : '');
+    bouton.className = 'ri vx-b' + (etat === 'ecoute' || etat === 'reflexion' || etat === 'parle' || etat === 'attente' ? ' ici' : '') + (etat === 'eveil' ? ' eveil' : '') + (etat === 'ecoute' || etat === 'attente' ? ' vx-ecoute' : '');
     if (fenetre) { statut(fenetre.querySelector('.vx-s').textContent); }
   }
   function toucher() {
-    if (etat === 'ecoute' || etat === 'reflexion' || etat === 'parle' || fenetre) { arreter(); return; }
+    if (etat === 'ecoute' || etat === 'reflexion' || etat === 'parle' || etat === 'attente' || fenetre) { arreter(); return; }
     if (!HA.lien()) { statut('Home Assistant ne répond pas.'); return; }
     tour++; finSon();
-    conversation = null; lignes = [];
+    conversation = null; lignes = []; relances = 0;
     ouvrirFenetre(); statut('Un instant…');
-    ouvrirMicro().then(function () { if (fenetre) { lancer('stt'); bip(); } },
+    ouvrirMicro().then(function () { if (fenetre) { bip(); attendreVoix(8000); } },
       function () { statut("Le micro n'est pas disponible."); fermerPlusTard(5000); });
   }
 
@@ -4516,6 +4557,6 @@ window.Voix = (function () {
   }
 
   brancher();
-  return { etat: function () { return etat; }, toucher: toucher, arreter: arreter };
+  return { etat: function () { return etat; }, toucher: toucher, arreter: arreter, bruit: function () { return Math.round(bruit); } };
 })();
 
