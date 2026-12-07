@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-07: 0.70.2. Voice: answer shown as it arrives, slow answer notice, louder microphone
 - 2026-12-07: 0.70.1. Voice: wait for a voice before sending, wake word stays open
 - 2026-12-07: 0.70.0. Voice assistant: microphone button, Hey Jarvis wake word, conversation window
 - 2026-12-06: 0.69.1. Weather alert card keeps its level colour when the scenery darkens the glass cards (rain, cold, heat).

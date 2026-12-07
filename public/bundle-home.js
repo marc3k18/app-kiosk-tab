@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.70.1',
+    version: '0.70.2',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4276,7 +4276,7 @@ window.Voix = (function () {
   var micro = null, ctx = null, noeud = null, demarrage = null, son = null, fermeture = null, lignes = [];
   var bouton = null, fenetre = null;
   // Voice detection on the tablet (only to know when to start sending): noise floor and level, in 16-bit units.
-  var bruit = 60, fort = 0, avant = [], finAttente = null, relances = 0;
+  var bruit = 60, fort = 0, avant = [], finAttente = null, relances = 0, lent = null, enCours = null;
   var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
 
   function actif() { return !!(C.voix && C.voix.pipeline); }
@@ -4311,7 +4311,7 @@ window.Voix = (function () {
   function morceau(pcm) {
     var parle = niveau(pcm);
     if (etat === 'attente') {
-      avant.push(pcm); if (avant.length > 6) { avant.shift(); }
+      avant.push(pcm); if (avant.length > 12) { avant.shift(); }
       if (parle) { window.clearTimeout(finAttente); lancer('stt'); }
       return;
     }
@@ -4403,19 +4403,30 @@ window.Voix = (function () {
         etat = 'ecoute'; bip(); ouvrirFenetre(); statut("J'écoute…");
         break;
       case 'stt-vad-end':
-        finSon(); etat = 'reflexion'; statut('Je réfléchis…');
+        finSon(); etat = 'reflexion'; statut('Je réfléchis…'); patience(n);
         break;
       case 'stt-end':
         finSon(); etat = 'reflexion';
         t = d.stt_output && d.stt_output.text ? String(d.stt_output.text).trim() : '';
         if (t) { ligne('moi', t); statut('Je réfléchis…'); }
+        patience(n);
+        break;
+      case 'intent-progress':
+        // The answer arrives in pieces: show it as it comes.
+        t = d.chat_log_delta && d.chat_log_delta.content;
+        if (t) {
+          if (!enCours) { enCours = ['elle', '']; lignes.push(enCours); ouvrirFenetre(); }
+          enCours[1] += t; redessinerLignes();
+        }
         break;
       case 'intent-end':
         r = d.intent_output || {};
         if (r.conversation_id) { conversation = r.conversation_id; }
         suite = !!r.continue_conversation;
         t = r.response && r.response.speech && r.response.speech.plain ? r.response.speech.plain.speech : '';
-        if (t) { ligne('elle', t); reponduTour = n; }
+        if (enCours) { if (t) { enCours[1] = t; } redessinerLignes(); } else if (t) { ligne('elle', t); }
+        if (t || enCours) { reponduTour = n; }
+        enCours = null; window.clearTimeout(lent);
         statut('');
         break;
       case 'tts-end':
@@ -4433,13 +4444,22 @@ window.Voix = (function () {
     dessiner();
   }
 
+  // A slow answer: say so instead of leaving "Je réfléchis…" alone on screen.
+  function patience(n) {
+    window.clearTimeout(lent);
+    lent = window.setTimeout(function () { if (n === tour && etat === 'reflexion') { statut('Ça prend plus de temps que d\'habitude…'); } }, 8000);
+  }
+
   function erreur(n, code) {
     if (n !== tour) { return; }
+    window.clearTimeout(lent); enCours = null;
     finSon();
     if (etat === 'eveil') { etat = 'repos'; window.setTimeout(verifier, code === 'wake-word-timeout' ? 200 : 3000); dessiner(); return; }
     // Nothing heard during a conversation: it ends quietly.
     if (code === 'stt-no-text-recognized' || code === 'stt-stream-failed' || code === 'wake-word-timeout') {
       statut(lignes.length ? '' : "Je n'ai rien entendu.");
+    } else if (code === 'timeout') {
+      statut('Home Assistant a mis trop de temps à répondre. Réessaie.');
     } else {
       statut("Oups, l'assistant n'a pas pu répondre.");
     }
@@ -4461,6 +4481,8 @@ window.Voix = (function () {
   // Otherwise the window stays a moment so the answer can be read, then listening for the wake word starts again.
   function finTour(n) {
     if (n !== tour) { return; }
+    window.clearTimeout(lent); enCours = null;
+    if (reponduTour !== n) { statut("Pas de réponse cette fois. Réessaie."); }
     if (suite && fenetre && reponduTour === n && relances < 6) { suite = false; relances++; bip(); attendreVoix(8000); return; }
     tour++; etat = 'repos'; suite = false;
     fermerPlusTard(10000);
@@ -4470,7 +4492,7 @@ window.Voix = (function () {
 
   // Ends everything now (Close button, or the switch turned off).
   function arreter() {
-    window.clearTimeout(finAttente);
+    window.clearTimeout(finAttente); window.clearTimeout(lent); enCours = null;
     tour++; finSon(); arreterSon(); etat = 'repos'; suite = false; conversation = null;
     fermerFenetre(); dessiner();
   }
