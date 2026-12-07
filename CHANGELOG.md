@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-07: 0.70.11. Voix : nouvel essai quand Google ne rend pas de texte
 - 2026-12-07: 0.70.10. Lexie : le bip n'est plus pris pour une voix
 - 2026-12-07: 0.70.9. Lexie : la conversation continue sans Hey Jarvis, place pour son image
 - 2026-12-07: 0.70.8. Voix: fin de phrase détectée même pour une voix lointaine (seuils plus bas), journal des niveaux pour le diagnostic

@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.70.10',
+    version: '0.70.11',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4277,7 +4277,7 @@ window.Voix = (function () {
   var micro = null, ctx = null, noeud = null, demarrage = null, son = null, fermeture = null, lignes = [];
   var bouton = null, fenetre = null;
   // Voice detection on the tablet (only to know when to start sending): noise floor and level, in 16-bit units.
-  var bruit = 60, fort = 0, avant = [], finAttente = null, relances = 0, lent = null, enCours = null, dit = '', finVoix = null;
+  var bruit = 60, fort = 0, avant = [], finAttente = null, relances = 0, rates = 0, lent = null, enCours = null, dit = '', finVoix = null;
   var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
   // The page decides when the sentence is over (Home Assistant's own detector cut sentences after the first word):
   // it ends after FIN_CALME ms of quiet once a voice was heard, or when no voice came, or after MAX_PHRASE ms.
@@ -4479,6 +4479,15 @@ window.Voix = (function () {
     window.clearTimeout(lent); enCours = null;
     finSon();
     if (etat === 'eveil') { etat = 'repos'; window.setTimeout(verifier, code === 'wake-word-timeout' ? 200 : 3000); dessiner(); return; }
+    // Google sometimes gives back no text for a real sentence: while the window is open, ask once more
+    // (twice in a row at most) instead of ending the conversation.
+    if ((code === 'stt-no-text-recognized' || code === 'stt-stream-failed') && fenetre && rates < 2 && relances < 12) {
+      rates++; relances++; suite = false;
+      bip(); attendreVoix(8000);
+      statut("Je n'ai pas bien compris. Peux-tu répéter?");
+      return;
+    }
+    rates = 0;
     // Nothing heard during a conversation: it ends quietly.
     if (code === 'stt-no-text-recognized' || code === 'stt-stream-failed' || code === 'wake-word-timeout') {
       statut(lignes.length ? '' : "Je n'ai rien entendu.");
@@ -4552,7 +4561,7 @@ window.Voix = (function () {
     window.clearTimeout(lent); enCours = null;
     if (reponduTour !== n) { statut("Pas de réponse cette fois. Réessaie."); }
     if (fenetre && reponduTour === n && relances < 12) {
-      suite = false; relances++; statut('');
+      suite = false; relances++; rates = 0; statut('');
       window.setTimeout(function () { if (n === tour && fenetre) { bip(); attendreVoix(8000); } }, 500);
       return;
     }
