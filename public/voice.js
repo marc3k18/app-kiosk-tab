@@ -17,7 +17,7 @@ window.Voix = (function () {
   var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
   // The page decides when the sentence is over (Home Assistant's own detector cut sentences after the first word):
   // it ends after FIN_CALME ms of quiet once a voice was heard, or when no voice came, or after MAX_PHRASE ms.
-  var FIN_CALME = (C.voix && C.voix.calme) || 1300, SANS_VOIX = 7000, MAX_PHRASE = 15000;
+  var FIN_CALME = (C.voix && C.voix.calme) || 1600, SANS_VOIX = 7000, MAX_PHRASE = 15000;
   var ecouteDepuis = 0, voixVue = false, calme = 0;
 
   function actif() { return !!(C.voix && C.voix.pipeline); }
@@ -35,7 +35,7 @@ window.Voix = (function () {
         ctx = ctx || new window.AudioContext();
         return ctx.audioWorklet.addModule('voice-worklet.js?v=' + C.version).then(function () {
           var src = ctx.createMediaStreamSource(flux);
-          noeud = new window.AudioWorkletNode(ctx, 'micro-pcm');
+          noeud = new window.AudioWorkletNode(ctx, 'micro-pcm', { processorOptions: { gain: Number(C.voix.gain) || 4 } });
           noeud.port.onmessage = function (m) { morceau(m.data); };
           src.connect(noeud);
           return ctx.resume();
@@ -223,8 +223,21 @@ window.Voix = (function () {
   }
 
   // A plain audio file of the answer, from the text to speech engine of local.js (voix.tts, voix.langue, voix.voix).
+  // Piper reads symbols badly: say times, degrees and signs the way people say them. The window keeps the written text.
+  function aDire(t) {
+    return String(t)
+      .replace(/(\d{1,2})\s*(?:h|:)\s*00\b/g, '$1 heures')
+      .replace(/(\d{1,2})\s*(?:h|:)\s*(\d{2})\b/g, '$1 heures $2')
+      .replace(/\b(\d{1,2})\s*h\b/g, '$1 heures')
+      .replace(/(^|[\s(])[-\u2212](\d)/g, '$1moins $2')
+      .replace(/\s*°\s*C\b/g, ' degrés').replace(/\s*°/g, ' degrés')
+      .replace(/\s*%/g, ' pour cent')
+      .replace(/\bkm\/h\b/g, 'kilomètres à l\'heure').replace(/\bmm\b/g, 'millimètres').replace(/\bcm\b/g, 'centimètres')
+      .replace(/(\d),(\d)/g, '$1 virgule $2').replace(/\b0(\d) heure/g, '$1 heure')
+      .replace(/\b1 heures\b/g, '1 heure').replace(/\b1 degrés\b/g, '1 degré');
+  }
   function parler(texte, n) {
-    var v = C.voix, id = 'media-source://tts/' + (v.tts || 'tts.google_ai_tts') + '?message=' + encodeURIComponent(texte) +
+    var v = C.voix, id = 'media-source://tts/' + (v.tts || 'tts.google_ai_tts') + '?message=' + encodeURIComponent(aDire(texte)) +
       '&language=' + encodeURIComponent(v.langue || 'fr-FR') + (v.voix ? '&voice=' + encodeURIComponent(v.voix) : '');
     etat = 'parle';
     if (!HA.demander({ type: 'media_source/resolve_media', media_content_id: id }, function (r) {
@@ -295,9 +308,26 @@ window.Voix = (function () {
   }
 
   // ===== The conversation window =====
+  // Fully Kiosk's screensaver covers the page and cuts the conversation: it is held off while the window is open
+  // (timeToScreensaverV2 at 0), then the usual delay comes back. The usual delay is kept in localStorage, so a reload
+  // in the middle of a conversation still puts it back.
+  function veille(garder) {
+    var f = window.fully, avant;
+    if (!f || typeof f.getStringSetting !== 'function') { return; }
+    try {
+      avant = window.localStorage.getItem('voix-veille');
+      if (garder) {
+        if (avant === null) { avant = String(f.getStringSetting('timeToScreensaverV2') || ''); if (avant === '0' || avant === '') { return; } window.localStorage.setItem('voix-veille', avant); }
+        f.setStringSetting('timeToScreensaverV2', '0');
+      } else if (avant !== null) {
+        f.setStringSetting('timeToScreensaverV2', avant); window.localStorage.removeItem('voix-veille');
+      }
+    } catch (e) { /* nothing */ }
+  }
   function ouvrirFenetre() {
     window.clearTimeout(fermeture);
     if (fenetre) { return; }
+    veille(true);
     fenetre = document.createElement('div'); fenetre.id = 'p-voix';
     fenetre.innerHTML = '<div class="vx"><div class="pp-h"><h3 class="gt">' + K.propre(C.voix.nom || 'Assistant') + '</h3>' +
       '<button type="button" class="pp-f" data-vxf="1">Fermer</button></div><div class="vx-c"></div><div class="vx-s"></div></div>';
@@ -312,6 +342,7 @@ window.Voix = (function () {
     window.clearTimeout(fermeture);
     if (fenetre && fenetre.parentNode) { fenetre.parentNode.removeChild(fenetre); }
     fenetre = null; lignes = [];
+    veille(false);
     window.setTimeout(verifier, 300);
   }
   function fermerPlusTard(ms) {
@@ -362,6 +393,7 @@ window.Voix = (function () {
     window.setInterval(verifier, 2000);
   }
 
+  veille(false);
   brancher();
   // A typed sentence through the same path (intent, then the spoken answer): used to test without speaking.
   function ecrire(texte) {

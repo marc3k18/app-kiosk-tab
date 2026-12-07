@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-07: 0.70.7. Voix: gain du micro réglable (7) avec limiteur doux, phrase finie après 1,6 s, heures et degrés dits comme du monde, écran de veille retenu pendant une conversation
 - 2026-12-07: 0.70.6. Voix: la page décide de la fin de la phrase (1,3 s de silence), Home Assistant ne coupe plus après le premier mot
 - 2026-12-07: 0.70.5. Voix: la réponse passe par le relais /tts du serveur (fichier entier, même origine) et la page la joue elle-même
 - 2026-12-07: 0.70.4. Voice: spoken answer from a plain audio file, better far voice pickup
