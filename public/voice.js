@@ -101,7 +101,7 @@ window.Voix = (function () {
       if (etat !== 'attente') { return; }
       etat = 'repos'; conversation = null;
       statut(lignes.length ? '' : "Je n'ai rien entendu.");
-      fermerPlusTard(lignes.length ? 6000 : 3000);
+      fermerPlusTard(3000);
       dessiner();
     }, ms);
   }
@@ -278,13 +278,18 @@ window.Voix = (function () {
     if (finVoix) { window.clearTimeout(finVoix); finVoix = null; try { window.fully.stopSound(); } catch (e) { /* nothing */ } }
     if (son) { son.onended = son.onerror = null; try { son.pause(); } catch (e) { /* nothing */ } son = null; } }
 
-  // After the answer: if the assistant asked something back (continue_conversation), hear the next sentence right away.
-  // Otherwise the window stays a moment so the answer can be read, then listening for the wake word starts again.
+  // After the answer, the conversation goes on without the wake word: once the spoken answer is over (and a short
+  // pause, so the end of the voice in the room is not heard as a new sentence), the tablet listens again for 8 seconds.
+  // No voice: the window closes and listening for the wake word starts again.
   function finTour(n) {
     if (n !== tour) { return; }
     window.clearTimeout(lent); enCours = null;
     if (reponduTour !== n) { statut("Pas de réponse cette fois. Réessaie."); }
-    if (suite && fenetre && reponduTour === n && relances < 6) { suite = false; relances++; bip(); attendreVoix(8000); return; }
+    if (fenetre && reponduTour === n && relances < 12) {
+      suite = false; relances++; statut('');
+      window.setTimeout(function () { if (n === tour && fenetre) { bip(); attendreVoix(8000); } }, 500);
+      return;
+    }
     tour++; etat = 'repos'; suite = false;
     fermerPlusTard(10000);
     dessiner();
@@ -333,13 +338,15 @@ window.Voix = (function () {
     if (fenetre) { return; }
     veille(true);
     fenetre = document.createElement('div'); fenetre.id = 'p-voix';
-    fenetre.innerHTML = '<div class="vx"><div class="pp-h"><h3 class="gt">' + K.propre(C.voix.nom || 'Assistant') + '</h3>' +
+    fenetre.innerHTML = '<div class="vx"><div class="pp-h">' + (C.voix.image ? '<img class="vx-av" alt="">' : '') +
+      '<h3 class="gt">' + K.propre(C.voix.nom || 'Assistant') + '</h3>' +
       '<button type="button" class="pp-f" data-vxf="1">Fermer</button></div><div class="vx-c"></div><div class="vx-s"></div></div>';
     fenetre.addEventListener('click', function (ev) {
       ev.stopPropagation();
       if (ev.target === fenetre || ev.target.closest('[data-vxf]')) { arreter(); }
     });
     K.el('s').appendChild(fenetre);
+    portrait();
     redessinerLignes();
   }
   function fermerFenetre() {
@@ -370,8 +377,19 @@ window.Voix = (function () {
     s.textContent = t; s.className = 'vx-s' + (t ? '' : ' vide') + (etat === 'ecoute' || etat === 'attente' ? ' ecoute' : '');
   }
 
+  // The assistant's picture (local.js: voix.image, and voix.imageParle while she speaks, with a soft glow).
+  // A picture that does not load is hidden, the window stays as it was.
+  function portrait() {
+    var im = fenetre && fenetre.querySelector('.vx-av'), v = C.voix, src;
+    if (!im) { return; }
+    src = etat === 'parle' && v.imageParle ? v.imageParle : v.image;
+    if (im.getAttribute('src') !== src) { im.style.visibility = ''; im.onerror = function () { im.style.visibility = 'hidden'; }; im.setAttribute('src', src); }
+    im.className = 'vx-av' + (etat === 'parle' ? ' parle' : '');
+  }
+
   // ===== The button in the left column =====
   function dessiner() {
+    portrait();
     if (!bouton) { return; }
     bouton.className = 'ri vx-b' + (etat === 'ecoute' || etat === 'reflexion' || etat === 'parle' || etat === 'attente' ? ' ici' : '') + (etat === 'eveil' ? ' eveil' : '') + (etat === 'ecoute' || etat === 'attente' ? ' vx-ecoute' : '');
     if (fenetre) { statut(fenetre.querySelector('.vx-s').textContent); }
