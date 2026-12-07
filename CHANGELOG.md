@@ -1,0 +1,10 @@
+# Changelog
+
+Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
+
+<!-- new entries below -->
+- 2026-12-07: 0.69.0. First public release: code comments, documentation and tooling in English; per-site settings (Home Assistant address, location, personal calendars and sensors) moved to `local.js` outside the repository; Content-Security-Policy moved to the web server; files renamed to English (`home.js`, `screensaver.js`, `common.js`, `scenery.js`, `plan-lights.js`, `plan-heating.js`, `bundle-*.js`, `fonts/`); MIT license, contributing guide, security policy and CI. No visible change on the tablet.
+
+## Before the public release
+
+Versions 0.1.0 to 0.68.5 (November 30 to December 6, 2026) were developed privately: the home screen and its living scenery, the screensaver, the category pages, the Lights and Heating floor plans, Environment Canada weather alerts and many performance passes for the tablet.

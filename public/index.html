@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>Tablette de la cuisine</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/outfit-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/outfit-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/outfit-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=0.69.0">
+</head>
+<body class="nuit charge">
+<div id="s">
+  <svg id="scene" class="abs" width="1778" height="1000" aria-hidden="true"></svg>
+  <div id="tombe" class="abs"></div>
+
+  <nav id="rail" class="abs verre" aria-label="Catégories"></nav>
+
+  <div id="heure" class="abs">--:--</div>
+  <div id="date" class="abs"></div>
+  <div class="abs" id="meteo">
+    <b id="dehors">?</b><span id="ciel-texte"></span>
+  </div>
+  <div id="heures" class="abs"></div>
+  <p id="mot" class="abs"></p>
+
+  <div id="gros-temps" class="abs"><div class="mi" id="gros-icone"></div></div>
+  <section id="carres" class="abs" aria-label="La maison en chiffres">
+    <div class="carre verre" id="k-maison"><span class="l">Maison</span><span class="v" id="maison">?</span><span class="l" id="humidite"></span></div>
+    <div class="carre verre" id="k-puissance"><span class="l">Puissance</span><span class="v" id="puissance">?</span><span class="l" id="puissance-d"></span></div>
+    <div class="carre verre" id="k-jour"><span class="l">Aujourd'hui</span><span class="v" id="cout">?</span><span class="l" id="kwh"></span></div>
+    <div class="carre verre" id="k-frigo"><span class="l">Frigo</span><span class="v" id="frigo">?</span><span class="l" id="congelateurs"></span></div>
+    <div class="carre verre" id="k-glycemie"><span class="l">Glycémie</span><span class="v"><span id="glycemie">?</span><svg id="gly-fl" class="cache" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></svg></span><span class="l" id="gly-u">mmol/L</span></div>
+  </section>
+
+  <aside class="abs">
+    <div id="cartes"></div>
+    <div class="verre p" id="p-venir"><div class="t">À venir</div><div id="venir"></div></div>
+    <div class="verre p cache" id="p-canadiens">
+      <div><div class="nom">Canadiens</div><div class="detail" id="canadiens-detail"></div></div>
+      <div id="canadiens-score"></div>
+    </div>
+    <div id="modes" role="group" aria-label="Alarme">
+      <button type="button" class="m" id="mode-Disarmed" data-mode="Disarmed">Désarmée</button>
+      <button type="button" class="m" id="mode-Home" data-mode="Home">Maison</button>
+      <button type="button" class="m" id="mode-Away" data-mode="Away">Absent</button>
+      <button type="button" class="m" id="mode-Night" data-mode="Night">Nuit</button>
+    </div>
+    <div class="verre cache" id="lecteur">
+      <div class="quoi"><div class="detail" id="lecteur-ou"></div><div class="nom" id="lecteur-titre"></div></div>
+      <button type="button" class="btn" data-lecteur="volume_down" aria-label="Baisser le son">-</button>
+      <button type="button" class="btn fort" data-lecteur="media_play_pause" aria-label="Lecture ou pause" id="lecteur-jeu"></button>
+      <button type="button" class="btn" data-lecteur="volume_up" aria-label="Monter le son">+</button>
+    </div>
+  </aside>
+
+  <div id="page" class="abs verre cache"></div>
+
+  <div id="bulle" class="abs cache"></div>
+
+  <div id="avis" class="abs cache"></div>
+
+  <form id="reglage" class="abs verre cache">
+    <button type="button" id="connexion-ha">Se connecter avec Home Assistant</button>
+    <label for="jeton">Ou coller un jeton d'accès de Home Assistant</label>
+    <input id="jeton" type="password" autocomplete="off" spellcheck="false">
+    <button type="submit">Enregistrer le jeton</button>
+    <p id="message"></p>
+  </form>
+</div>
+<script src="local.js?v=0.69.0"></script>
+<script src="jeton.js?v=0.69.0"></script>
+<script src="bundle-home.js?v=0.69.0"></script>
+</body>
+</html>

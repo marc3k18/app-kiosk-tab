@@ -1,0 +1,43 @@
+# Example Apache virtual host for the kiosk (static site on the local network only).
+# Replace the addresses below with your own. Requires mod_alias and mod_headers.
+<VirtualHost 192.168.1.20:8090>
+    ServerName kiosk.internal
+    DocumentRoot /var/www/kiosk/public
+    <Directory /var/www/kiosk/public>
+        Options -Indexes -FollowSymLinks
+        AllowOverride None
+        # Only the tablet and your own network may load the page.
+        Require ip 192.168.1.0/24
+        Require local
+        DirectoryIndex index.html
+        # Pages are always revalidated: the tablet never keeps a stale copy.
+        <FilesMatch "\.html$">
+            Header set Cache-Control "no-cache"
+            # The Content-Security-Policy lives here (not in the HTML) because it names your Home Assistant address.
+            # Allow your Home Assistant host for the WebSocket, the OAuth token exchange and images (radar, media artwork).
+            Header set Content-Security-Policy "default-src 'self'; connect-src ws://192.168.1.10:8123 http://192.168.1.10:8123; script-src 'self'; style-src 'self'; img-src 'self' data: http://192.168.1.10:8123; base-uri 'none'; form-action 'none'"
+        </FilesMatch>
+        # CSS and JS carry the version number in their URL (?v=0.68.5) and fonts never change:
+        # the browser may keep them for a year without asking again.
+        <FilesMatch "\.(css|js|woff2)$">
+            Header set Cache-Control "public, max-age=31536000, immutable"
+        </FilesMatch>
+    </Directory>
+
+    # Per-site files kept outside the repository (see public/local.example.js and the README).
+    # local.js: Home Assistant address, location, personal calendars and sensors.
+    # jeton.js: optional fixed long-lived token, as  window.TABLETTE_JETON = '...';  for the tablet only.
+    Alias /local.js /etc/kiosk/local.js
+    Alias /jeton.js /etc/kiosk/jeton.js
+    <Directory /etc/kiosk>
+        Require ip 192.168.1.0/24
+        <FilesMatch "^(local|jeton)\.js$">
+            Header set Cache-Control "no-store"
+        </FilesMatch>
+    </Directory>
+
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "no-referrer"
+    ErrorLog ${APACHE_LOG_DIR}/kiosk-error.log
+    CustomLog ${APACHE_LOG_DIR}/kiosk-access.log combined
+</VirtualHost>

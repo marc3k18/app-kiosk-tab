@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Offline checks
+        run: bash bin/test.sh
+      - name: No per-site files committed
+        run: |
+          for f in public/local.js public/jeton.js; do
+            if [ -e "$f" ]; then echo "$f must not be committed"; exit 1; fi
+          done

@@ -1,0 +1,13 @@
+# Per-site files: served by the web server from outside the repository, never committed.
+public/local.js
+public/jeton.js
+bin/local.env
+# Editor and OS clutter
+.DS_Store
+*.swp
+.vscode/
+.idea/
+node_modules/
+# Local backups
+*.bak*
+*.avant*

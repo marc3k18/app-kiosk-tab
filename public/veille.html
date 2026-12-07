@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>Tablette de la cuisine, écran de veille</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/outfit-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/outfit-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/outfit-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=0.69.0">
+</head>
+<body class="nuit veille">
+<div id="s">
+  <svg id="scene" class="abs" width="1778" height="1000" aria-hidden="true"></svg>
+  <div id="tombe" class="abs"></div>
+  <div id="voile" class="abs"></div>
+  <div id="gros-veille" class="abs"><div id="gros-haut"><div class="mi" id="gros-icone"></div><div id="gros-chiffres"><b id="gros-t"></b><span id="gros-r"></span></div></div><p id="gros-mot"></p></div>
+  <div id="avis" class="abs cache"></div>
+  <div id="bloc" class="abs">
+    <div id="haut">
+      <div id="heure">--:--</div>
+      <div id="gly"><span id="gly-v">?</span></div>
+      <div id="gly-c">
+        <svg id="fleches" width="150" height="110" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></svg>
+        <span id="gly-d"></span><span id="gly-p"></span><span id="gly-z"></span>
+      </div>
+    </div>
+    <div id="gly-ligne"><span id="s-gauche"></span><span id="gly-age"></span><span id="s-droite"></span></div>
+    <div id="courbe" class="verre">
+      <svg id="trace" width="1700" height="195" viewBox="0 0 1700 195" aria-hidden="true"></svg>
+    </div>
+  </div>
+</div>
+<script src="local.js?v=0.69.0"></script>
+<script src="jeton.js?v=0.69.0"></script>
+<script src="bundle-screensaver.js?v=0.69.0"></script>
+</body>
+</html>
