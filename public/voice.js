@@ -17,8 +17,9 @@ window.Voix = (function () {
   var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
   // The page decides when the sentence is over (Home Assistant's own detector cut sentences after the first word):
   // it ends after FIN_CALME ms of quiet once a voice was heard, or when no voice came, or after MAX_PHRASE ms.
-  var FIN_CALME = (C.voix && C.voix.calme) || 1600, SANS_VOIX = 7000, MAX_PHRASE = 15000;
-  var ecouteDepuis = 0, voixVue = false, calme = 0;
+  var FIN_CALME = (C.voix && C.voix.calme) || 1600, SANS_VOIX = 6000, MAX_PHRASE = 15000;
+  var ecouteDepuis = 0, voixVue = false, calme = 0, dernierRms = 0, presque = 0;
+  var journal = [];
 
   function actif() { return !!(C.voix && C.voix.pipeline); }
   function veutEveil() { return actif() && HA.valeur(C.entites.ecouteEveil) === 'on'; }
@@ -63,15 +64,18 @@ window.Voix = (function () {
     envoyerSon(pcm);
     if (etat === 'ecoute') { surveiller(parle); }
   }
-  function debutEcoute() { ecouteDepuis = Date.now(); voixVue = false; calme = 0; }
+  function debutEcoute() { ecouteDepuis = Date.now(); voixVue = false; calme = 0; presque = 0; journal = [Math.round(bruit)]; }
   // Within a sentence: a voice, then a pause long enough, means it is over. The first 400 ms are ignored after the
   // wake word (its end is still in the sound).
   function surveiller(parle) {
     var t = Date.now() - ecouteDepuis;
     if (!ecouteDepuis || t < 400) { return; }
-    if (parle || fort > 0) { voixVue = true; calme = 0; } else { calme += 80; }
+    // Lower thresholds than the start of a sentence: a far voice is only a little above the room noise.
+    presque = dernierRms > Math.max(bruit * 2.2, 90) ? presque + 1 : 0;
+    if (parle || presque >= 2) { voixVue = true; calme = 0; } else if (dernierRms < Math.max(bruit * 1.8, 80)) { calme += 80; }
+    if (journal.length < 400) { journal.push(Math.round(dernierRms)); }
     if ((voixVue && calme >= FIN_CALME) || (!voixVue && t >= SANS_VOIX) || t >= MAX_PHRASE) {
-      ecouteDepuis = 0; finSon(); etat = 'reflexion'; statut('Je réfléchis…'); patience(tour); dessiner();
+      journal.push(voixVue ? 'fin-calme' : (t >= MAX_PHRASE ? 'fin-max' : 'fin-sans-voix'), t); ecouteDepuis = 0; finSon(); etat = 'reflexion'; statut('Je réfléchis…'); patience(tour); dessiner();
     }
   }
   function envoyerSon(pcm) {
@@ -83,7 +87,7 @@ window.Voix = (function () {
   function niveau(pcm) {
     var a = new Int16Array(pcm), s = 0, i, n = 0, rms;
     for (i = 0; i < a.length; i += 4) { s += a[i] * a[i]; n++; }
-    rms = Math.sqrt(s / n);
+    rms = Math.sqrt(s / n); dernierRms = rms;
     if (rms < bruit * 2.5) { bruit = bruit * 0.97 + rms * 0.03; } else { bruit *= 1.0005; }
     fort = rms > Math.max(bruit * 4, SEUIL_MIN) ? fort + 1 : 0;
     return fort >= 2;
@@ -405,5 +409,5 @@ window.Voix = (function () {
     dessiner();
   }
 
-  return { etat: function () { return etat; }, ecrire: ecrire, toucher: toucher, arreter: arreter, bruit: function () { return Math.round(bruit); } };
+  return { etat: function () { return etat; }, ecrire: ecrire, toucher: toucher, arreter: arreter, bruit: function () { return Math.round(bruit); }, journal: function () { return journal; } };
 })();
