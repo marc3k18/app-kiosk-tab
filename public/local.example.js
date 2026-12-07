@@ -22,5 +22,7 @@ window.KIOSK_LOCAL = {
   // This calendar is hidden while entites.conge is on.
   calendrierTravail: 'calendar.work',
   // Icons for tile names that are people (see the ICONES list in page.js).
-  iconesParNom: { 'Alex': 'personne', 'Sam': 'personne', 'Alex ZzZ': 'dodo' }
+  iconesParNom: { 'Alex': 'personne', 'Sam': 'personne', 'Alex ZzZ': 'dodo' },
+  // Voice assistant: id of the Assist pipeline (Settings, Voice assistants). Its wake word is set in Home Assistant.
+  voix: { pipeline: '01abcdefghijklmnopqrstuvwx', nom: 'Ginette', mot: 'Hey Jarvis' }
 };

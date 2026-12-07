@@ -7,7 +7,7 @@
 #        bash bin/bundle.sh --check    fail if a bundle is out of date (run by bin/test.sh)
 set -euo pipefail
 cd "$(dirname "$0")/../public"
-HOME_FILES=(config.js pages.js ha.js scene.js scenery.js common.js plan-svg.js plan-lights.js plan-heating.js page.js home.js)
+HOME_FILES=(config.js pages.js ha.js scene.js scenery.js common.js plan-svg.js plan-lights.js plan-heating.js page.js home.js voice.js)
 SCREENSAVER_FILES=(config.js ha.js scene.js scenery.js common.js screensaver.js)
 build() {
     local f

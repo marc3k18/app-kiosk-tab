@@ -1392,3 +1392,24 @@ body.en-ciel .p-guirlande .v-ampoule { display: block; }
 .pl-arbre-amp { border-radius: 50%; background: #2A3152; border: 1px solid #4F5A84; }
 .pl-arbre-amp.on { border: 0; background: rgb(var(--c)); box-shadow: 0 0 calc(4px + 6px * max(var(--f), .35)) calc(1px + 2px * max(var(--f), .35)) rgba(var(--c), .9); opacity: calc(.55 + .45 * var(--f)); }
 .pl-arbre.absent { outline: 2px dashed #6B789F; outline-offset: 2px; border-radius: 50%; }
+
+/* Voice assistant (voice.js, 0.70.0): button at the bottom of the left column and the conversation window. */
+.c7 { --r: 255, 122, 150; }
+.vx-b .ic { position: relative; }
+/* Small green dot: the microphone listens for the wake word. */
+.vx-point { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 50%; background: #6BE0A5; border: 2px solid #0A1338; display: none; }
+.vx-b.eveil .vx-point { display: block; animation: vx-respire 3s ease-in-out infinite; }
+.vx-b.vx-ecoute .ic { animation: vx-pouls 1.1s ease-in-out infinite; }
+@keyframes vx-respire { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes vx-pouls { 0%, 100% { box-shadow: 0 0 10px rgba(var(--r), .5); } 50% { box-shadow: 0 0 34px rgba(var(--r), .95); } }
+#p-voix { position: absolute; left: 0; top: 0; width: 1778px; height: 1000px; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(4, 8, 28, .66); animation: pp-fond .18s ease-out; }
+.vx { --acc: 255, 122, 150; width: 1100px; height: 720px; display: flex; flex-direction: column; background: #141f4e; border: 2px solid rgba(255, 122, 150, .55); border-radius: 30px; box-shadow: 0 30px 80px rgba(0, 0, 0, .55); overflow: hidden; }
+.vx .gt { margin: 0; font-size: var(--t9); }
+.vx-c { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 10px 30px 16px; overflow-y: auto; touch-action: pan-y; }
+.vx-l { max-width: 78%; padding: 16px 24px; border-radius: 26px; font-size: var(--t7); line-height: 1.3; }
+/* What Marc said: on the right, amber. What the assistant answered: on the left, rose. */
+.vx-moi { align-self: flex-end; background: rgba(255, 198, 92, .16); border: 1px solid rgba(255, 198, 92, .5); color: var(--creme); border-bottom-right-radius: 8px; }
+.vx-elle { align-self: flex-start; background: rgba(255, 122, 150, .14); border: 1px solid rgba(255, 122, 150, .45); color: var(--creme); border-bottom-left-radius: 8px; }
+.vx-s { flex: none; padding: 14px 30px 24px; font-size: var(--t6); color: var(--doux); font-style: italic; min-height: 32px; }
+.vx-s.vide { visibility: hidden; }
+.vx-s.ecoute { color: rgb(255, 122, 150); animation: vx-respire 1.4s ease-in-out infinite; }

@@ -11,6 +11,7 @@ window.HA = (function () {
   var gardes = {};       // timers of commands waiting for their reply, by id
   var abonnes = {};      // subscriptions, by id
   var opts = {};
+  var generation = 0;    // counts successful logins: a new link means older subscriptions are gone
   var changees = {};     // entities changed since the last read (HA.changees), to redraw only what moves
 
   // Fixed token (Dec. 5 2026): long-lived token of a dedicated non-admin user, served by the web server as jeton.js
@@ -147,7 +148,7 @@ window.HA = (function () {
         // Fixed token refused: do not erase it, retry in a minute (Home Assistant restarting, for example).
         if (FIXE) { window.clearTimeout(relance); relance = window.setTimeout(brancher, 60000); }
       } else if (msg.type === 'auth_ok') {
-        viderGardes(); numero = 1; attente = {}; abonnes = {}; etats = {}; changees = { '*': 1 };
+        viderGardes(); numero = 1; attente = {}; abonnes = {}; etats = {}; changees = { '*': 1 }; generation++;
         envoyer({ type: 'subscribe_entities', entity_ids: opts.entites || [] }, null, entites);
         dire('ok', msg.ha_version || '');
       } else if (msg.type === 'result') {
@@ -230,6 +231,12 @@ window.HA = (function () {
       return n;
     },
     abonner: function (objet, evenement) { return envoyer(objet, null, evenement); },
+    // Command with both a reply and events (assist_pipeline/run). The reply tells whether Home Assistant accepted it.
+    executer: function (objet, reponse, evenement) { return envoyer(objet, reponse, evenement); },
+    // Raw binary frame (audio for an Assist pipeline). False when the link is down.
+    binaire: function (donnees) { if (!ws || ws.readyState !== 1) { return false; } ws.send(donnees); return true; },
+    // 0 while disconnected, otherwise a number that changes with every new login.
+    lien: function () { return ws && ws.readyState === 1 && etats !== null && generation ? generation : 0; },
     demander: function (objet, reponse) { return envoyer(objet, reponse); },
     nouveauJeton: function (j) { if (j.length < 20 || !garderJeton(j)) { return false; } try { window.localStorage.removeItem(CLE_R); } catch (e) { /* nothing */ } brancher(); return true; }
   };

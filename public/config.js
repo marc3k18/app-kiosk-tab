@@ -10,7 +10,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.69.1',
+    version: '0.70.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -68,8 +68,13 @@
       // Day off switch: while it is on, the work calendar (calendrierTravail) is hidden everywhere.
       conge: 'input_boolean.ib_work_conge',
       seuilTresBas: 'input_number.tp_glycemie_seuil_tres_bas', seuilBas: 'input_number.tp_glycemie_seuil_bas',
-      seuilHaut: 'input_number.tp_glycemie_seuil_haut', seuilTresHaut: 'input_number.tp_glycemie_seuil_tres_haut'
+      seuilHaut: 'input_number.tp_glycemie_seuil_haut', seuilTresHaut: 'input_number.tp_glycemie_seuil_tres_haut',
+      // Wake word listening on/off (Assist voice assistant, voice.js): a switch in Home Assistant.
+      ecouteEveil: 'input_boolean.tp_dash_ecoute_eveil'
     }, L.entites),
+    // Voice assistant (voice.js): the Assist pipeline to use (its id, set in local.js) and the name shown in the conversation.
+    // Without a pipeline id, there is no microphone button.
+    voix: over({ pipeline: '', nom: 'Ginette', mot: 'Hey Jarvis' }, L.voix),
     // Glucose thresholds in mmol/L, read from Home Assistant helpers. Without an answer, no colour is guessed.
     seuils: {
       lu: function (id) { var v = window.HA ? HA.nombre(id) : null; return v === null ? NaN : v; },

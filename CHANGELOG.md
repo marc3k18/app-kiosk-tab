@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-07: 0.70.0. Voice assistant: microphone button, Hey Jarvis wake word, conversation window
 - 2026-12-06: 0.69.1. Weather alert card keeps its level colour when the scenery darkens the glass cards (rain, cold, heat).
 - 2026-12-07: 0.69.0. First public release: code comments, documentation and tooling in English; per-site settings (Home Assistant address, location, personal calendars and sensors) moved to `local.js` outside the repository; Content-Security-Policy moved to the web server; files renamed to English (`home.js`, `screensaver.js`, `common.js`, `scenery.js`, `plan-lights.js`, `plan-heating.js`, `bundle-*.js`, `fonts/`); MIT license, contributing guide, security policy and CI. No visible change on the tablet.
 
