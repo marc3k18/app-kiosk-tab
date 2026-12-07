@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-07: 0.70.10. Lexie : le bip n'est plus pris pour une voix
 - 2026-12-07: 0.70.9. Lexie : la conversation continue sans Hey Jarvis, place pour son image
 - 2026-12-07: 0.70.8. Voix: fin de phrase détectée même pour une voix lointaine (seuils plus bas), journal des niveaux pour le diagnostic
 - 2026-12-07: 0.70.7. Voix: gain du micro réglable (7) avec limiteur doux, phrase finie après 1,6 s, heures et degrés dits comme du monde, écran de veille retenu pendant une conversation

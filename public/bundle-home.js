@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.70.9',
+    version: '0.70.10',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4282,7 +4282,7 @@ window.Voix = (function () {
   // The page decides when the sentence is over (Home Assistant's own detector cut sentences after the first word):
   // it ends after FIN_CALME ms of quiet once a voice was heard, or when no voice came, or after MAX_PHRASE ms.
   var FIN_CALME = (C.voix && C.voix.calme) || 1600, SANS_VOIX = 6000, MAX_PHRASE = 15000;
-  var ecouteDepuis = 0, voixVue = false, calme = 0, dernierRms = 0, presque = 0;
+  var attenteDepuis = 0, ecouteDepuis = 0, voixVue = false, calme = 0, dernierRms = 0, presque = 0;
   var journal = [];
 
   function actif() { return !!(C.voix && C.voix.pipeline); }
@@ -4317,6 +4317,8 @@ window.Voix = (function () {
   function morceau(pcm) {
     var parle = niveau(pcm);
     if (etat === 'attente') {
+      // The two notes of bip() are still in the room for a moment: they are not a voice.
+      if (Date.now() - attenteDepuis < 350) { avant = []; fort = 0; return; }
       avant.push(pcm); if (avant.length > 12) { avant.shift(); }
       if (parle) { window.clearTimeout(finAttente); lancer('stt'); }
       return;
@@ -4358,7 +4360,7 @@ window.Voix = (function () {
   }
   // The window is open: wait for a voice (up to ms), then hear the sentence. Nothing heard: the conversation ends.
   function attendreVoix(ms) {
-    tour++; finSon(); etat = 'attente'; avant = []; fort = 0;
+    tour++; finSon(); etat = 'attente'; avant = []; fort = 0; attenteDepuis = Date.now();
     statut("Je t'écoute…"); dessiner();
     window.clearTimeout(finAttente);
     finAttente = window.setTimeout(function () {
