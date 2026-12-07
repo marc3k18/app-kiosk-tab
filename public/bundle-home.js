@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.70.4',
+    version: '0.70.5',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4480,22 +4480,29 @@ window.Voix = (function () {
     })) { finTour(n); }
   }
 
-  // The answer comes from Home Assistant in plain http, which the HTTPS page may not play itself (the WebView
-  // upgrades it to https and fails). Fully Kiosk plays it natively instead; it does not say when it ends, so the
-  // length is estimated from the text (about 12 characters a second, plus loading).
+  // The answer comes from Home Assistant in plain http, in pieces without a length: the HTTPS page cannot play it
+  // (mixed content) and the Android player of Fully Kiosk does not read it. The tablet server relays the whole file
+  // (/tts, same origin, with its length), so the page plays it itself and knows when it ends. If the relay fails,
+  // Fully Kiosk tries the original address, with the length estimated from the text.
   function jouer(url, n) {
+    var m = /\/api\/tts_proxy\/([A-Za-z0-9_-]+\.(?:mp3|wav|flac|ogg))(?:\?|$)/.exec(url);
     etat = 'parle';
     arreterSon();
+    if (!m) { jouerFully(url, n); return; }
+    son = new window.Audio('/tts?f=' + encodeURIComponent(m[1]));
+    son.onended = function () { son = null; if (n === tour) { finTour(n); } };
+    son.onerror = function () { son = null; if (n === tour) { jouerFully(url, n); } };
+    son.play().catch(function () { if (son && n === tour) { son.onended = son.onerror = null; son = null; jouerFully(url, n); } });
+  }
+  function jouerFully(url, n) {
     if (window.fully && typeof window.fully.playSound === 'function') {
       try {
         window.fully.playSound(url, false);
         finVoix = window.setTimeout(function () { finVoix = null; if (n === tour) { finTour(n); } }, 1500 + Math.max(1500, dit.length * 85));
         return;
-      } catch (e) { /* the page plays it below */ }
+      } catch (e) { /* nothing more to try */ }
     }
-    son = new window.Audio(url);
-    son.onended = son.onerror = function () { son = null; if (n === tour) { finTour(n); } };
-    son.play().catch(function () { son = null; if (n === tour) { finTour(n); } });
+    finTour(n);
   }
   function arreterSon() {
     if (finVoix) { window.clearTimeout(finVoix); finVoix = null; try { window.fully.stopSound(); } catch (e) { /* nothing */ } }

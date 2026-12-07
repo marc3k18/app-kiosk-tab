@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-07: 0.70.5. Voix: la réponse passe par le relais /tts du serveur (fichier entier, même origine) et la page la joue elle-même
 - 2026-12-07: 0.70.4. Voice: spoken answer from a plain audio file, better far voice pickup
 - 2026-12-07: 0.70.3. Voice: the answer is spoken through Fully Kiosk
 - 2026-12-07: 0.70.2. Voice: answer shown as it arrives, slow answer notice, louder microphone
