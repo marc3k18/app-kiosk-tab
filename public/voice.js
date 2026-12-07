@@ -15,6 +15,10 @@ window.Voix = (function () {
   // Voice detection on the tablet (only to know when to start sending): noise floor and level, in 16-bit units.
   var bruit = 60, fort = 0, avant = [], finAttente = null, relances = 0, lent = null, enCours = null, dit = '', finVoix = null;
   var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
+  // The page decides when the sentence is over (Home Assistant's own detector cut sentences after the first word):
+  // it ends after FIN_CALME ms of quiet once a voice was heard, or when no voice came, or after MAX_PHRASE ms.
+  var FIN_CALME = (C.voix && C.voix.calme) || 1300, SANS_VOIX = 7000, MAX_PHRASE = 15000;
+  var ecouteDepuis = 0, voixVue = false, calme = 0;
 
   function actif() { return !!(C.voix && C.voix.pipeline); }
   function veutEveil() { return actif() && HA.valeur(C.entites.ecouteEveil) === 'on'; }
@@ -57,6 +61,18 @@ window.Voix = (function () {
     if (gestion === null || (etat !== 'eveil' && etat !== 'ecoute')) { return; }
     if (avant.length) { avant.forEach(envoyerSon); avant = []; }
     envoyerSon(pcm);
+    if (etat === 'ecoute') { surveiller(parle); }
+  }
+  function debutEcoute() { ecouteDepuis = Date.now(); voixVue = false; calme = 0; }
+  // Within a sentence: a voice, then a pause long enough, means it is over. The first 400 ms are ignored after the
+  // wake word (its end is still in the sound).
+  function surveiller(parle) {
+    var t = Date.now() - ecouteDepuis;
+    if (!ecouteDepuis || t < 400) { return; }
+    if (parle || fort > 0) { voixVue = true; calme = 0; } else { calme += 80; }
+    if ((voixVue && calme >= FIN_CALME) || (!voixVue && t >= SANS_VOIX) || t >= MAX_PHRASE) {
+      ecouteDepuis = 0; finSon(); etat = 'reflexion'; statut('Je réfléchis…'); patience(tour); dessiner();
+    }
   }
   function envoyerSon(pcm) {
     var t = new Uint8Array(pcm.byteLength + 1);
@@ -116,10 +132,11 @@ window.Voix = (function () {
     // The run stops after the answer text: the pipeline's own audio is a stream that Android's player cannot read,
     // so the page asks Home Assistant for a plain audio file of the answer (parler) and Fully plays it.
     o = { type: 'assist_pipeline/run', start_stage: stage, end_stage: 'intent', pipeline: C.voix.pipeline,
-      input: { sample_rate: 16000, timeout: 3600 }, timeout: stage === 'wake_word' ? 3700 : 60 };
+      input: { sample_rate: 16000, timeout: 3600, no_vad: true }, timeout: stage === 'wake_word' ? 3700 : 60 };
     if (stage === 'wake_word') { avant = []; }
     if (stage !== 'wake_word' && conversation) { o.conversation_id = conversation; }
     etat = stage === 'wake_word' ? 'eveil' : 'ecoute';
+    if (etat === 'ecoute') { debutEcoute(); }
     if (!HA.executer(o, function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); })) {
       etat = 'repos'; tour++;
       if (stage !== 'wake_word') { statut('Home Assistant ne répond pas.'); fermerPlusTard(4000); }
@@ -139,7 +156,7 @@ window.Voix = (function () {
         if (!d.wake_word_output || !d.wake_word_output.wake_word_id) { break; }
         if (window.fully && window.fully.stopScreensaver) { try { window.fully.stopScreensaver(); } catch (e) { /* nothing */ } }
         conversation = null; lignes = []; relances = 0;
-        etat = 'ecoute'; bip(); ouvrirFenetre(); statut("J'écoute…");
+        etat = 'ecoute'; debutEcoute(); bip(); ouvrirFenetre(); statut("J'écoute…");
         break;
       case 'stt-vad-end':
         finSon(); etat = 'reflexion'; statut('Je réfléchis…'); patience(n);
