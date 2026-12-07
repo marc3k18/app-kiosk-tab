@@ -13,7 +13,7 @@ window.Voix = (function () {
   var micro = null, ctx = null, noeud = null, demarrage = null, son = null, fermeture = null, lignes = [];
   var bouton = null, fenetre = null;
   // Voice detection on the tablet (only to know when to start sending): noise floor and level, in 16-bit units.
-  var bruit = 60, fort = 0, avant = [], finAttente = null, relances = 0, lent = null, enCours = null;
+  var bruit = 60, fort = 0, avant = [], finAttente = null, relances = 0, lent = null, enCours = null, dit = '', finVoix = null;
   var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
 
   function actif() { return !!(C.voix && C.voix.pipeline); }
@@ -163,6 +163,7 @@ window.Voix = (function () {
         t = r.response && r.response.speech && r.response.speech.plain ? r.response.speech.plain.speech : '';
         if (enCours) { if (t) { enCours[1] = t; } redessinerLignes(); } else if (t) { ligne('elle', t); }
         if (t || enCours) { reponduTour = n; }
+        dit = t || (enCours ? enCours[1] : '');
         enCours = null; window.clearTimeout(lent);
         statut('');
         break;
@@ -205,14 +206,26 @@ window.Voix = (function () {
     dessiner();
   }
 
+  // The answer comes from Home Assistant in plain http, which the HTTPS page may not play itself (the WebView
+  // upgrades it to https and fails). Fully Kiosk plays it natively instead; it does not say when it ends, so the
+  // length is estimated from the text (about 12 characters a second, plus loading).
   function jouer(url, n) {
     etat = 'parle';
     arreterSon();
+    if (window.fully && typeof window.fully.playSound === 'function') {
+      try {
+        window.fully.playSound(url, false);
+        finVoix = window.setTimeout(function () { finVoix = null; if (n === tour) { finTour(n); } }, 1500 + Math.max(1500, dit.length * 85));
+        return;
+      } catch (e) { /* the page plays it below */ }
+    }
     son = new window.Audio(url);
     son.onended = son.onerror = function () { son = null; if (n === tour) { finTour(n); } };
     son.play().catch(function () { son = null; if (n === tour) { finTour(n); } });
   }
-  function arreterSon() { if (son) { son.onended = son.onerror = null; try { son.pause(); } catch (e) { /* nothing */ } son = null; } }
+  function arreterSon() {
+    if (finVoix) { window.clearTimeout(finVoix); finVoix = null; try { window.fully.stopSound(); } catch (e) { /* nothing */ } }
+    if (son) { son.onended = son.onerror = null; try { son.pause(); } catch (e) { /* nothing */ } son = null; } }
 
   // After the answer: if the assistant asked something back (continue_conversation), hear the next sentence right away.
   // Otherwise the window stays a moment so the answer can be read, then listening for the wake word starts again.
