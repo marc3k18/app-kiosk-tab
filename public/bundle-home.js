@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.70.3',
+    version: '0.70.4',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -75,9 +75,10 @@
       // Wake word listening on/off (Assist voice assistant, voice.js): a switch in Home Assistant.
       ecouteEveil: 'input_boolean.tp_dash_ecoute_eveil'
     }, L.entites),
-    // Voice assistant (voice.js): the Assist pipeline to use (its id, set in local.js) and the name shown in the conversation.
+    // Voice assistant (voice.js): the Assist pipeline to use (its id, set in local.js), the name shown in the conversation,
+    // and the text to speech engine, language and voice used to speak the answers.
     // Without a pipeline id, there is no microphone button.
-    voix: over({ pipeline: '', nom: 'Ginette', mot: 'Hey Jarvis' }, L.voix),
+    voix: over({ pipeline: '', nom: 'Assistant', mot: 'Hey Jarvis', tts: 'tts.google_ai_tts', langue: 'fr-FR', voix: '' }, L.voix),
     // Glucose thresholds in mmol/L, read from Home Assistant helpers. Without an answer, no colour is guessed.
     seuils: {
       lu: function (id) { var v = window.HA ? HA.nombre(id) : null; return v === null ? NaN : v; },
@@ -4288,7 +4289,7 @@ window.Voix = (function () {
     if (noeud) { return Promise.resolve(); }
     if (demarrage) { return demarrage; }
     if (!navigator.mediaDevices || !window.AudioWorkletNode) { return Promise.reject(new Error('micro-absent')); }
-    demarrage = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
+    demarrage = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 } })
       .then(function (flux) {
         micro = flux;
         ctx = ctx || new window.AudioContext();
@@ -4376,7 +4377,9 @@ window.Voix = (function () {
     finSon();
     gestion = null; lienRun = HA.lien(); reponduTour = 0;
     // The wake word stage stops after input.timeout seconds (3 by default): one hour here, then it starts again.
-    o = { type: 'assist_pipeline/run', start_stage: stage, end_stage: 'tts', pipeline: C.voix.pipeline,
+    // The run stops after the answer text: the pipeline's own audio is a stream that Android's player cannot read,
+    // so the page asks Home Assistant for a plain audio file of the answer (parler) and Fully plays it.
+    o = { type: 'assist_pipeline/run', start_stage: stage, end_stage: 'intent', pipeline: C.voix.pipeline,
       input: { sample_rate: 16000, timeout: 3600 }, timeout: stage === 'wake_word' ? 3700 : 60 };
     if (stage === 'wake_word') { avant = []; }
     if (stage !== 'wake_word' && conversation) { o.conversation_id = conversation; }
@@ -4429,10 +4432,7 @@ window.Voix = (function () {
         dit = t || (enCours ? enCours[1] : '');
         enCours = null; window.clearTimeout(lent);
         statut('');
-        break;
-      case 'tts-end':
-        t = d.tts_output && d.tts_output.url;
-        if (t) { jouer(/^https?:/.test(t) ? t : base() + t, n); }
+        if (dit) { parler(dit, n); }
         break;
       case 'error':
         erreur(n, d.code || '', d.message || '');
@@ -4467,6 +4467,17 @@ window.Voix = (function () {
     tour++; etat = 'repos'; suite = false; conversation = null;
     fermerPlusTard(lignes.length ? 8000 : 4000);
     dessiner();
+  }
+
+  // A plain audio file of the answer, from the text to speech engine of local.js (voix.tts, voix.langue, voix.voix).
+  function parler(texte, n) {
+    var v = C.voix, id = 'media-source://tts/' + (v.tts || 'tts.google_ai_tts') + '?message=' + encodeURIComponent(texte) +
+      '&language=' + encodeURIComponent(v.langue || 'fr-FR') + (v.voix ? '&voice=' + encodeURIComponent(v.voix) : '');
+    etat = 'parle';
+    if (!HA.demander({ type: 'media_source/resolve_media', media_content_id: id }, function (r) {
+      if (n !== tour) { return; }
+      if (r && r.url) { jouer(/^https?:/.test(r.url) ? r.url : base() + r.url, n); } else { finTour(n); }
+    })) { finTour(n); }
   }
 
   // The answer comes from Home Assistant in plain http, which the HTTPS page may not play itself (the WebView
@@ -4592,6 +4603,16 @@ window.Voix = (function () {
   }
 
   brancher();
-  return { etat: function () { return etat; }, toucher: toucher, arreter: arreter, bruit: function () { return Math.round(bruit); } };
+  // A typed sentence through the same path (intent, then the spoken answer): used to test without speaking.
+  function ecrire(texte) {
+    var n;
+    arreter(); n = ++tour; lienRun = HA.lien(); reponduTour = 0; conversation = null; lignes = [];
+    ouvrirFenetre(); ligne('moi', texte); etat = 'reflexion'; statut('Je réfléchis…'); patience(n);
+    HA.executer({ type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: C.voix.pipeline, input: { text: texte } },
+      function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); });
+    dessiner();
+  }
+
+  return { etat: function () { return etat; }, ecrire: ecrire, toucher: toucher, arreter: arreter, bruit: function () { return Math.round(bruit); } };
 })();
 

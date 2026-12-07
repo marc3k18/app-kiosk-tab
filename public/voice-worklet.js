@@ -6,7 +6,7 @@ class MicroPcm extends AudioWorkletProcessor {
     super();
     this.ratio = sampleRate / 16000; // 3 at 48 kHz
     // The tablet microphone is quiet: a fixed gain (clipped below) makes speech easier to transcribe.
-    this.gain = 3;
+    this.gain = 4;
     this.pos = 0; this.sum = 0; this.n = 0;
     this.buf = new Int16Array(1280); this.k = 0;
   }
