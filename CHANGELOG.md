@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-08: 0.72.0. Voice plan B: when Google is slow or overloaded, the sentence goes once to a backup pipeline (voix.pipelineSecours in local.js).
 - 2026-12-08: 0.71.2. soft three-note chime when the assistant wakes up (Marc's choice)
 - 2026-12-07: 0.71.1. recording mode: the end of the bip is no longer taken for a voice
 - 2026-12-07: 0.71.0. hidden recording mode (long press on Parler) to collect real voices for the Hey Lexie wake word

@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.71.2',
+    version: '0.72.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4445,7 +4445,7 @@ window.Voix = (function () {
       case 'stt-end':
         finSon(); etat = 'reflexion';
         t = d.stt_output && d.stt_output.text ? String(d.stt_output.text).trim() : '';
-        if (t) { ligne('moi', t); statut('Je réfléchis…'); dernier = t; occupe = 0; }
+        if (t) { ligne('moi', t); statut('Je réfléchis…'); dernier = t; occupe = 0; texteTour = n; }
         patience(n);
         break;
       case 'intent-progress':
@@ -4466,6 +4466,7 @@ window.Voix = (function () {
         if (r.response && r.response.response_type === 'error' && SURCHARGE.test(t)) {
           if (enCours) { lignes.splice(lignes.indexOf(enCours), 1); enCours = null; redessinerLignes(); }
           window.clearTimeout(lent);
+          if (dernier && secoursTour !== n && C.voix.pipelineSecours) { versSecours(n, true); break; }
           if (dernier && occupe < 2) { occupe++; reessayer(dernier, occupe); break; }
           t = 'Google est débordé en ce moment. Réessaie dans une minute.';
         }
@@ -4501,14 +4502,37 @@ window.Voix = (function () {
     dessiner();
   }
 
+  // Plan B (0.72.0, Marc said go): when Google is slow or overloaded, the same request goes to the backup pipeline of
+  // local.js (voix.pipelineSecours: another Gemini model for the text, another one for the transcription), once per
+  // sentence. With the text already transcribed, only the text is sent; otherwise the recorded sound is sent again.
+  var texteTour = 0, secoursTour = 0;
+  function versSecours(ancien, texte) {
+    var n = ++tour, o;
+    secoursTour = n; window.clearTimeout(lent);
+    if (enCours) { lignes.splice(lignes.indexOf(enCours), 1); enCours = null; redessinerLignes(); }
+    if (texte) {
+      o = { type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: C.voix.pipelineSecours, input: { text: dernier } };
+    } else {
+      o = { type: 'assist_pipeline/run', start_stage: 'stt', end_stage: 'intent', pipeline: C.voix.pipelineSecours,
+        input: { sample_rate: 16000, no_vad: true }, timeout: 60 };
+      rejouer = phrase.slice(); gestion = null;
+    }
+    if (conversation) { o.conversation_id = conversation; }
+    etat = 'reflexion'; statut('Google est lent, je passe par le plan B…'); patience(n);
+    if (!HA.executer(o, function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); })) {
+      rejouer = null; erreur(n, 'refus');
+    }
+    dessiner();
+  }
+
   // Same sentence again, after a short pause, in the same conversation (Google overloaded).
   var SURCHARGE = /\b503\b|UNAVAILABLE|high demand|overloaded|problem getting a response/i, dernier = '', occupe = 0;
   function reessayer(texte, essai) {
-    var n = ++tour;
+    var avant = tour, n = ++tour; secoursTour = secoursTour === avant ? n : 0;
     etat = 'reflexion'; statut('Lexie est occupée, je réessaie…');
     window.setTimeout(function () {
       if (n !== tour) { return; }
-      var o = { type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: C.voix.pipeline, input: { text: texte } };
+      var o = { type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: secoursTour ? C.voix.pipelineSecours : C.voix.pipeline, input: { text: texte } };
       if (conversation) { o.conversation_id = conversation; }
       patience(n);
       if (!HA.executer(o, function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); })) {
@@ -4521,12 +4545,18 @@ window.Voix = (function () {
   // A slow answer: say so instead of leaving "Je réfléchis…" alone on screen.
   function patience(n) {
     window.clearTimeout(lent);
+    // No transcription after 6 s, or no answer after 8 s: plan B once (when local.js names it).
+    var plusTot = texteTour !== n;
     lent = window.setTimeout(function () {
       if (n !== tour || etat !== 'reflexion') { return; }
+      if (C.voix.pipelineSecours && secoursTour !== n) {
+        if (texteTour === n && dernier) { versSecours(n, true); return; }
+        if (texteTour !== n && phrase.length > 3) { versSecours(n, false); return; }
+      }
       statut('Ça prend plus de temps que d\'habitude…');
       // Gemini sometimes hangs for minutes when it is overloaded: give up after 20 s in all.
       lent = window.setTimeout(function () { if (n === tour && etat === 'reflexion') { erreur(n, 'trop-lent'); } }, 12000);
-    }, 8000);
+    }, plusTot ? 6000 : 8000);
   }
 
   function erreur(n, code) {
