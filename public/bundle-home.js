@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.71.1',
+    version: '0.71.2',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4319,8 +4319,8 @@ window.Voix = (function () {
     var parle = niveau(pcm);
     if (etat === 'enreg') { morceauEnreg(pcm); return; }
     if (etat === 'attente') {
-      // The two notes of bip() are still in the room for a moment: they are not a voice.
-      if (Date.now() - attenteDepuis < 350) { avant = []; fort = 0; return; }
+      // The chime of bip() is still in the room for a moment: it is not a voice.
+      if (Date.now() - attenteDepuis < 700) { avant = []; fort = 0; return; }
       avant.push(pcm); if (avant.length > 12) { avant.shift(); }
       if (parle) { window.clearTimeout(finAttente); lancer('stt'); }
       return;
@@ -4382,17 +4382,21 @@ window.Voix = (function () {
     gestion = null;
   }
 
-  // Two short notes: the tablet heard the wake word (or the button) and is listening.
+  // A soft three-note chime (Marc chose it, 0.71.2): the tablet heard the wake word (or the button) and is listening.
+  // Each note is a sine with a quiet octave above it (a small bell), a quick attack and a soft decay; all is quiet
+  // after about 0.65 s.
   function bip() {
     if (!ctx) { return; }
     var t = ctx.currentTime;
-    [[660, 0], [880, 0.11]].forEach(function (n) {
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = n[0]; o.connect(g); g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.0001, t + n[1]);
-      g.gain.exponentialRampToValueAtTime(0.25, t + n[1] + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.1);
-      o.start(t + n[1]); o.stop(t + n[1] + 0.12);
+    [[784, 0], [988, 0.09], [1175, 0.18]].forEach(function (n) {
+      [[n[0], 0.16], [n[0] * 2, 0.035]].forEach(function (p) {
+        var o = ctx.createOscillator(), g = ctx.createGain(), d = t + n[1];
+        o.type = 'sine'; o.frequency.value = p[0]; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, d);
+        g.gain.exponentialRampToValueAtTime(p[1], d + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, d + 0.45);
+        o.start(d); o.stop(d + 0.47);
+      });
     });
   }
 
@@ -4790,8 +4794,8 @@ window.Voix = (function () {
     rec.morceaux = []; rec.actif = true; rec.dernierFort = 0; rec.fortMax = 0;
     if (rec.sorte !== 'bruit') {
       bip();
-      // The two notes are still in the room for a moment: the recording starts once they are over.
-      rec.fin = 0; window.setTimeout(function () { if (rec && rec.actif) { rec.fin = Date.now() + MOT_MS; statutEnreg('Parle maintenant!'); } }, 450);
+      // The chime is still in the room for a moment: the recording starts once it is over.
+      rec.fin = 0; window.setTimeout(function () { if (rec && rec.actif) { rec.fin = Date.now() + MOT_MS; statutEnreg('Parle maintenant!'); } }, 700);
     } else {
       rec.fin = Date.now() + BRUIT_MS;
       rec.minuterie = window.setInterval(function () { if (rec && rec.actif) { statutEnreg('Enregistrement du bruit… ' + Math.max(0, Math.ceil((rec.fin - Date.now()) / 1000)) + ' s'); } }, 1000);
