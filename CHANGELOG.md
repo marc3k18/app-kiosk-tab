@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-07: 0.70.12. Bigger Lexie avatar (150 px), still and talking images share the same framing.
 - 2026-12-07: 0.70.11. Voix : nouvel essai quand Google ne rend pas de texte
 - 2026-12-07: 0.70.10. Lexie : le bip n'est plus pris pour une voix
 - 2026-12-07: 0.70.9. Lexie : la conversation continue sans Hey Jarvis, place pour son image
