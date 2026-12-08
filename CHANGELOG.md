@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-07: 0.71.1. recording mode: the end of the bip is no longer taken for a voice
 - 2026-12-07: 0.71.0. hidden recording mode (long press on Parler) to collect real voices for the Hey Lexie wake word
 - 2026-12-07: 0.70.16. Lexie : Speech-to-Phrase local d'abord, Google si la phrase n'est pas une commande
 - 2026-12-07: 0.70.15. Lexie abandonne après 20 s si Gemini ne répond pas

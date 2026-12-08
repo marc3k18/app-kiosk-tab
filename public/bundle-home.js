@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.71.0',
+    version: '0.71.1',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4731,7 +4731,7 @@ window.Voix = (function () {
     arreter(); tour++; finSon(); etat = 'enreg';
     veille(true);
     try { v = window.localStorage.getItem('voix-enreg') || '1'; } catch (e) { /* nothing */ }
-    rec = { voix: v, sorte: 'hey', actif: false, morceaux: [], pic: 0, fin: 0, minuterie: null, dernier: null, compte: null, envoi: false, el: document.createElement('div') };
+    rec = { voix: v, sorte: 'hey', actif: false, morceaux: [], fin: 0, minuterie: null, dernier: null, compte: null, envoi: false, el: document.createElement('div') };
     rec.el.id = 'p-voix';
     rec.el.innerHTML = '<div class="vx en"><div class="pp-h"><h3 class="gt">Enregistrer pour Lexie</h3>' +
       '<button type="button" class="pp-f" data-ef="1">Fermer</button></div><div class="vx-c en-c"></div><div class="vx-s"></div></div>';
@@ -4787,11 +4787,11 @@ window.Voix = (function () {
   function debutEnreg() {
     if (!noeud) { statutEnreg("Le micro n'est pas disponible."); return; }
     if (rec.envoi) { return; }
-    rec.morceaux = []; rec.pic = 0; rec.actif = true; rec.dernierFort = 0;
+    rec.morceaux = []; rec.actif = true; rec.dernierFort = 0; rec.fortMax = 0;
     if (rec.sorte !== 'bruit') {
       bip();
       // The two notes are still in the room for a moment: the recording starts once they are over.
-      rec.fin = 0; window.setTimeout(function () { if (rec && rec.actif) { rec.fin = Date.now() + MOT_MS; statutEnreg('Parle maintenant!'); } }, 300);
+      rec.fin = 0; window.setTimeout(function () { if (rec && rec.actif) { rec.fin = Date.now() + MOT_MS; statutEnreg('Parle maintenant!'); } }, 450);
     } else {
       rec.fin = Date.now() + BRUIT_MS;
       rec.minuterie = window.setInterval(function () { if (rec && rec.actif) { statutEnreg('Enregistrement du bruit… ' + Math.max(0, Math.ceil((rec.fin - Date.now()) / 1000)) + ' s'); } }, 1000);
@@ -4803,8 +4803,10 @@ window.Voix = (function () {
   function morceauEnreg(pcm) {
     if (!rec || !rec.actif || !rec.fin) { return; }
     rec.morceaux.push(pcm);
-    rec.pic = Math.max(rec.pic, dernierRms);
+    // The first two chunks can still hold the end of the bip: kept in the sound, not counted as a voice.
+    if (rec.morceaux.length <= 2) { return; }
     rec.dernierFort = dernierRms > Math.max(bruit * 4, SEUIL_MIN) ? rec.dernierFort + 1 : 0;
+    rec.fortMax = Math.max(rec.fortMax, rec.dernierFort);
     if (Date.now() >= rec.fin) { finEnreg(false); }
   }
   function finEnreg(arret) {
@@ -4813,7 +4815,7 @@ window.Voix = (function () {
     rec.actif = false;
     if (arret && mot) { rec.morceaux = []; statutEnreg(''); dessinerEnreg(); return; }
     // Checked on the tablet before sending: a word must be heard, and not cut at the end.
-    if (mot && rec.pic < Math.max(bruit * 4, SEUIL_MIN)) { statutEnreg("Je n'ai rien entendu. Recommence, un peu plus fort ou plus près."); dessinerEnreg(); return; }
+    if (mot && rec.fortMax < 2) { statutEnreg("Je n'ai rien entendu. Recommence, un peu plus fort ou plus près."); dessinerEnreg(); return; }
     if (mot && rec.dernierFort >= 2) { statutEnreg('Coupé à la fin. Recommence, en parlant tout de suite après le bip.'); dessinerEnreg(); return; }
     if (!mot && duree < 5000) { statutEnreg('Trop court pour être gardé.'); dessinerEnreg(); return; }
     envoyerEnreg(new window.Blob(rec.morceaux, { type: 'application/octet-stream' }));
