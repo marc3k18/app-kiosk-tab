@@ -1416,3 +1416,14 @@ body.en-ciel .p-guirlande .v-ampoule { display: block; }
 .vx-s { flex: none; padding: 14px 30px 24px; font-size: var(--t6); color: var(--doux); font-style: italic; min-height: 32px; }
 .vx-s.vide { visibility: hidden; }
 .vx-s.ecoute { color: rgb(255, 122, 150); animation: vx-respire 1.4s ease-in-out infinite; }
+/* Hidden recording mode (long press on Parler, 0.71.0): real voices to train the wake word. */
+.en-c { gap: 22px; padding: 10px 40px 16px; }
+.en-r { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.en-t { width: 170px; font-size: var(--t6); color: var(--doux); }
+.en-r .pp-f.choisi { background: rgba(255, 122, 150, .32); border-color: rgb(255, 122, 150); }
+.en-a { margin: 0; font-size: var(--t6); line-height: 1.35; color: var(--creme); }
+.en-centre { justify-content: center; gap: 30px; }
+.en-go { height: 130px; padding: 0 70px; border-radius: 999px; border: none; font-size: var(--t9); font-weight: 700; color: #fff; background: #d93d5c; box-shadow: 0 10px 30px rgba(217, 61, 92, .45); }
+.en-go:active { transform: scale(.97); }
+.en-go.actif { --r: 255, 122, 150; animation: vx-pouls 1.1s ease-in-out infinite; background: #b02a46; }
+.en-n { margin: 0; font-size: var(--t6); line-height: 1.4; color: var(--doux); text-align: center; }

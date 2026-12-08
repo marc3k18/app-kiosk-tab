@@ -4,7 +4,8 @@
 // Needs a secure page (HTTPS) for the microphone, and Fully Kiosk's "Enable Microphone Access".
 // States: 'repos' (nothing), 'eveil' (sound streams to the wake word stage), 'ecoute' (a sentence is being heard),
 // 'reflexion' (Home Assistant is answering), 'parle' (the answer plays), 'attente' (the window is open and the tablet waits
-// for a voice before sending anything: speech to text invents words out of silence, so silence is never sent).
+// for a voice before sending anything: speech to text invents words out of silence, so silence is never sent),
+// 'enreg' (hidden recording mode, wake word paused).
 window.Voix = (function () {
   'use strict';
   var C = window.TABLETTE, HA = window.HA, K = window.Commun;
@@ -52,6 +53,7 @@ window.Voix = (function () {
   // One 80 ms chunk of 16 kHz PCM: prefixed with the handler id Home Assistant gave for this run.
   function morceau(pcm) {
     var parle = niveau(pcm);
+    if (etat === 'enreg') { morceauEnreg(pcm); return; }
     if (etat === 'attente') {
       // The two notes of bip() are still in the room for a moment: they are not a voice.
       if (Date.now() - attenteDepuis < 350) { avant = []; fort = 0; return; }
@@ -369,6 +371,7 @@ window.Voix = (function () {
   // Every 2 seconds: start or stop listening for the wake word, follow a lost link.
   function verifier() {
     var l = HA.lien();
+    if (etat === 'enreg') { return; }
     if (etat !== 'repos' && lienRun && l !== lienRun) { tour++; gestion = null; etat = 'repos'; if (fenetre) { statut('Home Assistant ne répond pas.'); fermerPlusTard(4000); } }
     if (!actif()) { return; }
     if (etat === 'eveil' && !veutEveil()) { tour++; finSon(); etat = 'repos'; }
@@ -450,6 +453,123 @@ window.Voix = (function () {
     im.className = 'vx-av' + (etat === 'parle' ? ' parle' : '');
   }
 
+  // ===== Hidden recording mode: real voices to train the wake word =====
+  // A long press (2 s) on the Parler button opens it. Each press of the red button records what openWakeWord would
+  // hear (same 16 kHz sound, same gain) and sends it to the tablet server (/enreg), which keeps it out of the public
+  // repo. Words: a bip, then 2.4 s. House noise: up to one minute, to teach the model what is NOT the wake word.
+  // Wake word listening is paused while the mode is open.
+  var rec = null;
+  var SORTES = { hey: 'Hey Lexie', ok: 'OK Lexie', bruit: 'Bruit de la maison' };
+  var MOT_MS = 2400, BRUIT_MS = 60000;
+  function ouvrirEnreg() {
+    var v = '1';
+    if (rec) { return; }
+    arreter(); tour++; finSon(); etat = 'enreg';
+    veille(true);
+    try { v = window.localStorage.getItem('voix-enreg') || '1'; } catch (e) { /* nothing */ }
+    rec = { voix: v, sorte: 'hey', actif: false, morceaux: [], pic: 0, fin: 0, minuterie: null, dernier: null, compte: null, envoi: false, el: document.createElement('div') };
+    rec.el.id = 'p-voix';
+    rec.el.innerHTML = '<div class="vx en"><div class="pp-h"><h3 class="gt">Enregistrer pour Lexie</h3>' +
+      '<button type="button" class="pp-f" data-ef="1">Fermer</button></div><div class="vx-c en-c"></div><div class="vx-s"></div></div>';
+    rec.el.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      ev.stopPropagation();
+      if (!b || !rec) { return; }
+      if (b.hasAttribute('data-ef')) { fermerEnreg(); return; }
+      if (rec.actif) { if (b.hasAttribute('data-go')) { finEnreg(true); } return; }
+      if (b.getAttribute('data-voix')) { rec.voix = b.getAttribute('data-voix'); try { window.localStorage.setItem('voix-enreg', rec.voix); } catch (e) { /* nothing */ } }
+      if (b.getAttribute('data-sorte')) { rec.sorte = b.getAttribute('data-sorte'); }
+      if (b.hasAttribute('data-go')) { debutEnreg(); return; }
+      if (b.hasAttribute('data-eff')) { effacerDernier(); return; }
+      dessinerEnreg();
+    });
+    K.el('s').appendChild(rec.el);
+    dessinerEnreg(); compterEnreg();
+    statutEnreg('Un instant…');
+    ouvrirMicro().then(function () { statutEnreg(''); }, function () { statutEnreg("Le micro n'est pas disponible."); });
+  }
+  function fermerEnreg() {
+    if (!rec) { return; }
+    window.clearInterval(rec.minuterie);
+    if (rec.el.parentNode) { rec.el.parentNode.removeChild(rec.el); }
+    rec = null; etat = 'repos';
+    veille(false);
+    window.setTimeout(verifier, 300);
+  }
+  function statutEnreg(t) { var s = rec && rec.el.querySelector('.vx-s'); if (s) { s.textContent = t; s.className = 'vx-s' + (t ? '' : ' vide') + (rec.actif ? ' ecoute' : ''); } }
+  function dessinerEnreg() {
+    var c = rec && rec.el.querySelector('.en-c'), h = '', i, k, n = rec && rec.compte, moi;
+    if (!c) { return; }
+    h += '<div class="en-r"><span class="en-t">Qui parle?</span>';
+    for (i = 1; i <= 6; i++) { h += '<button type="button" class="pp-f' + (rec.voix === String(i) ? ' choisi' : '') + '" data-voix="' + i + '">Voix ' + i + '</button>'; }
+    h += '</div><div class="en-r"><span class="en-t">Quoi?</span>';
+    for (k in SORTES) { if (SORTES.hasOwnProperty(k)) { h += '<button type="button" class="pp-f' + (rec.sorte === k ? ' choisi' : '') + '" data-sorte="' + k + '">' + SORTES[k] + (k === 'bruit' ? ' (1 min)' : '') + '</button>'; } }
+    h += '</div><p class="en-a">' + (rec.sorte === 'bruit' ?
+      'Appuie, puis laisse la vie normale continuer : télé, jasette, vaisselle. Personne ne dit « Lexie ».' :
+      'Appuie, attends le bip, puis dis « ' + SORTES[rec.sorte] + ' » une seule fois. Change de place et de ton d\'une fois à l\'autre.') + '</p>';
+    h += '<div class="en-r en-centre"><button type="button" class="en-go' + (rec.actif ? ' actif' : '') + '" data-go="1">' + (rec.actif ? (rec.sorte === 'bruit' ? 'Arrêter' : 'J\'écoute…') : '● Enregistrer') + '</button>' +
+      (rec.dernier && !rec.actif ? '<button type="button" class="pp-f" data-eff="1">Effacer le dernier</button>' : '') + '</div>';
+    if (n) {
+      moi = (n.par_voix && n.par_voix['voix ' + rec.voix]) || {};
+      h += '<p class="en-n">Voix ' + rec.voix + ' : ' + (moi.hey || 0) + ' Hey Lexie, ' + (moi.ok || 0) + ' OK Lexie.<br>En tout : ' + n.hey + ' Hey Lexie, ' + n.ok + ' OK Lexie, ' +
+        Math.round(n.secondes_bruit / 60) + ' min de bruit.</p>';
+    }
+    c.innerHTML = h;
+  }
+  function compterEnreg() {
+    window.fetch('/enreg?compte', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (d) { if (rec) { rec.compte = d; dessinerEnreg(); } }, function () { /* the count waits for the next recording */ });
+  }
+  function debutEnreg() {
+    if (!noeud) { statutEnreg("Le micro n'est pas disponible."); return; }
+    if (rec.envoi) { return; }
+    rec.morceaux = []; rec.pic = 0; rec.actif = true; rec.dernierFort = 0;
+    if (rec.sorte !== 'bruit') {
+      bip();
+      // The two notes are still in the room for a moment: the recording starts once they are over.
+      rec.fin = 0; window.setTimeout(function () { if (rec && rec.actif) { rec.fin = Date.now() + MOT_MS; statutEnreg('Parle maintenant!'); } }, 300);
+    } else {
+      rec.fin = Date.now() + BRUIT_MS;
+      rec.minuterie = window.setInterval(function () { if (rec && rec.actif) { statutEnreg('Enregistrement du bruit… ' + Math.max(0, Math.ceil((rec.fin - Date.now()) / 1000)) + ' s'); } }, 1000);
+      statutEnreg('Enregistrement du bruit… 60 s');
+    }
+    dessinerEnreg();
+  }
+  // One 80 ms chunk while the mode is open (called from morceau()).
+  function morceauEnreg(pcm) {
+    if (!rec || !rec.actif || !rec.fin) { return; }
+    rec.morceaux.push(pcm);
+    rec.pic = Math.max(rec.pic, dernierRms);
+    rec.dernierFort = dernierRms > Math.max(bruit * 4, SEUIL_MIN) ? rec.dernierFort + 1 : 0;
+    if (Date.now() >= rec.fin) { finEnreg(false); }
+  }
+  function finEnreg(arret) {
+    var mot = rec.sorte !== 'bruit', duree = rec.morceaux.length * 80;
+    window.clearInterval(rec.minuterie);
+    rec.actif = false;
+    if (arret && mot) { rec.morceaux = []; statutEnreg(''); dessinerEnreg(); return; }
+    // Checked on the tablet before sending: a word must be heard, and not cut at the end.
+    if (mot && rec.pic < Math.max(bruit * 4, SEUIL_MIN)) { statutEnreg("Je n'ai rien entendu. Recommence, un peu plus fort ou plus près."); dessinerEnreg(); return; }
+    if (mot && rec.dernierFort >= 2) { statutEnreg('Coupé à la fin. Recommence, en parlant tout de suite après le bip.'); dessinerEnreg(); return; }
+    if (!mot && duree < 5000) { statutEnreg('Trop court pour être gardé.'); dessinerEnreg(); return; }
+    envoyerEnreg(new window.Blob(rec.morceaux, { type: 'application/octet-stream' }));
+    rec.morceaux = [];
+  }
+  function envoyerEnreg(corps) {
+    rec.envoi = true; statutEnreg('Envoi…'); dessinerEnreg();
+    window.fetch('/enreg?sorte=' + rec.sorte + '&voix=' + rec.voix, { method: 'POST', body: corps, headers: { 'Content-Type': 'application/octet-stream' } })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) { throw new Error(d.erreur || 'envoi'); } return d; }); })
+      .then(function (d) { if (!rec) { return; } rec.envoi = false; rec.dernier = d.nom; rec.compte = d.compte; statutEnreg('Gardé. Merci!'); dessinerEnreg(); },
+        function () { if (!rec) { return; } rec.envoi = false; statutEnreg("L'envoi n'a pas marché. Recommence."); dessinerEnreg(); });
+  }
+  function effacerDernier() {
+    var nom = rec.dernier;
+    if (!nom) { return; }
+    window.fetch('/enreg?effacer=' + encodeURIComponent(nom), { method: 'POST' }).then(function (r) { return r.json(); })
+      .then(function (d) { if (!rec) { return; } rec.dernier = null; if (d.compte) { rec.compte = d.compte; } statutEnreg('Effacé.'); dessinerEnreg(); },
+        function () { statutEnreg("Pas pu l'effacer."); });
+  }
+
   // ===== The button in the left column =====
   function dessiner() {
     portrait();
@@ -473,7 +593,11 @@ window.Voix = (function () {
     bouton = document.createElement('button');
     bouton.type = 'button'; bouton.className = 'ri vx-b'; bouton.setAttribute('aria-label', 'Parler à ' + (C.voix.nom || "l'assistant"));
     bouton.innerHTML = '<span class="ic c7"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="#0A1338" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + MICRO + '"/></svg><i class="vx-point"></i></span>Parler';
-    bouton.addEventListener('click', function (ev) { ev.stopPropagation(); toucher(); });
+    // A long press (2 s) opens the hidden recording mode; the click that ends it does nothing more.
+    var appui = null, long = false;
+    bouton.addEventListener('pointerdown', function () { long = false; window.clearTimeout(appui); appui = window.setTimeout(function () { long = true; ouvrirEnreg(); }, 2000); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { bouton.addEventListener(t, function () { window.clearTimeout(appui); }); });
+    bouton.addEventListener('click', function (ev) { ev.stopPropagation(); if (long) { long = false; return; } toucher(); });
     rail.appendChild(bouton);
     window.setInterval(verifier, 2000);
   }
@@ -491,5 +615,5 @@ window.Voix = (function () {
     dessiner();
   }
 
-  return { etat: function () { return etat; }, ecrire: ecrire, toucher: toucher, arreter: arreter, bruit: function () { return Math.round(bruit); }, journal: function () { return journal; } };
+  return { etat: function () { return etat; }, ecrire: ecrire, toucher: toucher, arreter: arreter, enregistrer: ouvrirEnreg, bruit: function () { return Math.round(bruit); }, journal: function () { return journal; } };
 })();
