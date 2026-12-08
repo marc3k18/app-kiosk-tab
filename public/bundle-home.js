@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.70.13',
+    version: '0.70.14',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4434,7 +4434,7 @@ window.Voix = (function () {
       case 'stt-end':
         finSon(); etat = 'reflexion';
         t = d.stt_output && d.stt_output.text ? String(d.stt_output.text).trim() : '';
-        if (t) { ligne('moi', t); statut('Je réfléchis…'); }
+        if (t) { ligne('moi', t); statut('Je réfléchis…'); dernier = t; occupe = 0; }
         patience(n);
         break;
       case 'intent-progress':
@@ -4450,6 +4450,14 @@ window.Voix = (function () {
         if (r.conversation_id) { conversation = r.conversation_id; }
         suite = !!r.continue_conversation;
         t = r.response && r.response.speech && r.response.speech.plain ? r.response.speech.plain.speech : '';
+        // Google's model is sometimes overloaded (error 503): the agent then answers with Google's raw English
+        // error. Hide it and ask again with the same sentence (twice at most), then say it plainly in French.
+        if (r.response && r.response.response_type === 'error' && SURCHARGE.test(t)) {
+          if (enCours) { lignes.splice(lignes.indexOf(enCours), 1); enCours = null; redessinerLignes(); }
+          window.clearTimeout(lent);
+          if (dernier && occupe < 2) { occupe++; reessayer(dernier, occupe); break; }
+          t = 'Google est débordé en ce moment. Réessaie dans une minute.';
+        }
         if (enCours) { if (t) { enCours[1] = t; } redessinerLignes(); } else if (t) { ligne('elle', t); }
         if (t || enCours) { reponduTour = n; }
         dit = t || (enCours ? enCours[1] : '');
@@ -4465,6 +4473,23 @@ window.Voix = (function () {
         else if (etat !== 'parle') { finTour(n); }
         break;
     }
+    dessiner();
+  }
+
+  // Same sentence again, after a short pause, in the same conversation (Google overloaded).
+  var SURCHARGE = /\b503\b|UNAVAILABLE|high demand|overloaded|problem getting a response/i, dernier = '', occupe = 0;
+  function reessayer(texte, essai) {
+    var n = ++tour;
+    etat = 'reflexion'; statut('Lexie est occupée, je réessaie…');
+    window.setTimeout(function () {
+      if (n !== tour) { return; }
+      var o = { type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: C.voix.pipeline, input: { text: texte } };
+      if (conversation) { o.conversation_id = conversation; }
+      patience(n);
+      if (!HA.executer(o, function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); })) {
+        erreur(n, 'refus');
+      }
+    }, 1500 * essai);
     dessiner();
   }
 
@@ -4696,6 +4721,7 @@ window.Voix = (function () {
   function ecrire(texte) {
     var n;
     arreter(); n = ++tour; lienRun = HA.lien(); reponduTour = 0; conversation = null; lignes = [];
+    dernier = texte; occupe = 0;
     ouvrirFenetre(); ligne('moi', texte); etat = 'reflexion'; statut('Je réfléchis…'); patience(n);
     HA.executer({ type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: C.voix.pipeline, input: { text: texte } },
       function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); });
