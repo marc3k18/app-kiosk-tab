@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-07: 0.70.16. Lexie : Speech-to-Phrase local d'abord, Google si la phrase n'est pas une commande
 - 2026-12-07: 0.70.15. Lexie abandonne après 20 s si Gemini ne répond pas
 - 2026-12-07: 0.70.14. Lexie : quand Google est débordé (erreur 503), on réessaie la même phrase 2 fois au lieu d'afficher l'erreur en anglais
 - 2026-12-07: 0.70.13. Lexie plus grande et dézoomée : face et épaules, portrait 210 x 280

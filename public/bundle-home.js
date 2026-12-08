@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.70.15',
+    version: '0.70.16',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4277,7 +4277,7 @@ window.Voix = (function () {
   var micro = null, ctx = null, noeud = null, demarrage = null, son = null, fermeture = null, lignes = [];
   var bouton = null, fenetre = null;
   // Voice detection on the tablet (only to know when to start sending): noise floor and level, in 16-bit units.
-  var bruit = 60, fort = 0, avant = [], finAttente = null, relances = 0, rates = 0, lent = null, enCours = null, dit = '', finVoix = null;
+  var bruit = 60, fort = 0, avant = [], phrase = [], local = false, rejouer = null, finAttente = null, relances = 0, rates = 0, lent = null, enCours = null, dit = '', finVoix = null;
   var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
   // The page decides when the sentence is over (Home Assistant's own detector cut sentences after the first word):
   // it ends after FIN_CALME ms of quiet once a voice was heard, or when no voice came, or after MAX_PHRASE ms.
@@ -4330,7 +4330,7 @@ window.Voix = (function () {
     envoyerSon(pcm);
     if (etat === 'ecoute') { surveiller(parle); }
   }
-  function debutEcoute() { ecouteDepuis = Date.now(); voixVue = false; calme = 0; presque = 0; journal = [Math.round(bruit)]; }
+  function debutEcoute() { phrase = []; ecouteDepuis = Date.now(); voixVue = false; calme = 0; presque = 0; journal = [Math.round(bruit)]; }
   // Within a sentence: a voice, then a pause long enough, means it is over. The first 400 ms are ignored after the
   // wake word (its end is still in the sound).
   function surveiller(parle) {
@@ -4348,6 +4348,8 @@ window.Voix = (function () {
     var t = new Uint8Array(pcm.byteLength + 1);
     t[0] = gestion; t.set(new Uint8Array(pcm), 1);
     HA.binaire(t.buffer);
+    // Keep the sentence: if the local recognizer does not know it, the same sound goes to Google.
+    if (etat === 'ecoute' && phrase.length < 400) { phrase.push(pcm); }
   }
   // Level of a chunk against the noise floor of the room. True after two loud chunks in a row (160 ms).
   function niveau(pcm) {
@@ -4401,7 +4403,9 @@ window.Voix = (function () {
     // The wake word stage stops after input.timeout seconds (3 by default): one hour here, then it starts again.
     // The run stops after the answer text: the pipeline's own audio is a stream that Android's player cannot read,
     // so the page asks Home Assistant for a plain audio file of the answer (parler) and Fully plays it.
-    o = { type: 'assist_pipeline/run', start_stage: stage, end_stage: 'intent', pipeline: C.voix.pipeline,
+    // Speech-to-Phrase (local, instant) first when local.js names its pipeline; Google only if it does not know the sentence.
+    local = !!C.voix.pipelineLocal;
+    o = { type: 'assist_pipeline/run', start_stage: stage, end_stage: 'intent', pipeline: C.voix.pipelineLocal || C.voix.pipeline,
       input: { sample_rate: 16000, timeout: 3600, no_vad: true }, timeout: stage === 'wake_word' ? 3700 : 60 };
     if (stage === 'wake_word') { avant = []; }
     if (stage !== 'wake_word' && conversation) { o.conversation_id = conversation; }
@@ -4421,6 +4425,7 @@ window.Voix = (function () {
       case 'run-start':
         gestion = d.runner_data ? d.runner_data.stt_binary_handler_id : null;
         if (etat === 'ecoute') { statut("J'écoute…"); }
+        if (rejouer && gestion !== null) { r = rejouer; rejouer = null; r.forEach(envoyerSon); finSon(); }
         break;
       case 'wake_word-end':
         if (!d.wake_word_output || !d.wake_word_output.wake_word_id) { break; }
@@ -4476,6 +4481,20 @@ window.Voix = (function () {
     dessiner();
   }
 
+  // The local recognizer only knows the commands of the house: anything else (a question, a name it does not know)
+  // comes back without text. Send the same recorded sentence to the Google pipeline, in the same conversation.
+  function versGoogle() {
+    var n = ++tour, o = { type: 'assist_pipeline/run', start_stage: 'stt', end_stage: 'intent', pipeline: C.voix.pipeline,
+      input: { sample_rate: 16000, no_vad: true }, timeout: 60 };
+    local = false; rejouer = phrase; phrase = []; gestion = null;
+    if (conversation) { o.conversation_id = conversation; }
+    etat = 'reflexion'; statut('Je réfléchis…'); patience(n);
+    if (!HA.executer(o, function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); })) {
+      rejouer = null; erreur(n, 'refus');
+    }
+    dessiner();
+  }
+
   // Same sentence again, after a short pause, in the same conversation (Google overloaded).
   var SURCHARGE = /\b503\b|UNAVAILABLE|high demand|overloaded|problem getting a response/i, dernier = '', occupe = 0;
   function reessayer(texte, essai) {
@@ -4509,6 +4528,7 @@ window.Voix = (function () {
     window.clearTimeout(lent); enCours = null;
     finSon();
     if (etat === 'eveil') { etat = 'repos'; window.setTimeout(verifier, code === 'wake-word-timeout' ? 200 : 3000); dessiner(); return; }
+    if (code === 'stt-no-text-recognized' && local && phrase.length > 3) { versGoogle(); return; }
     // Google sometimes gives back no text for a real sentence: while the window is open, ask once more
     // (twice in a row at most) instead of ending the conversation.
     if ((code === 'stt-no-text-recognized' || code === 'stt-stream-failed') && fenetre && rates < 2 && relances < 12) {
