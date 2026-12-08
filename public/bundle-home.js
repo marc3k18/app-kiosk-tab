@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.70.14',
+    version: '0.70.15',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4496,7 +4496,12 @@ window.Voix = (function () {
   // A slow answer: say so instead of leaving "Je réfléchis…" alone on screen.
   function patience(n) {
     window.clearTimeout(lent);
-    lent = window.setTimeout(function () { if (n === tour && etat === 'reflexion') { statut('Ça prend plus de temps que d\'habitude…'); } }, 8000);
+    lent = window.setTimeout(function () {
+      if (n !== tour || etat !== 'reflexion') { return; }
+      statut('Ça prend plus de temps que d\'habitude…');
+      // Gemini sometimes hangs for minutes when it is overloaded: give up after 20 s in all.
+      lent = window.setTimeout(function () { if (n === tour && etat === 'reflexion') { erreur(n, 'trop-lent'); } }, 12000);
+    }, 8000);
   }
 
   function erreur(n, code) {
@@ -4516,6 +4521,8 @@ window.Voix = (function () {
     // Nothing heard during a conversation: it ends quietly.
     if (code === 'stt-no-text-recognized' || code === 'stt-stream-failed' || code === 'wake-word-timeout') {
       statut(lignes.length ? '' : "Je n'ai rien entendu.");
+    } else if (code === 'trop-lent') {
+      statut('Google ne répond pas en ce moment. Réessaie dans une minute.');
     } else if (code === 'timeout') {
       statut('Home Assistant a mis trop de temps à répondre. Réessaie.');
     } else {

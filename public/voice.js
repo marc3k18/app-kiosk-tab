@@ -232,7 +232,12 @@ window.Voix = (function () {
   // A slow answer: say so instead of leaving "Je réfléchis…" alone on screen.
   function patience(n) {
     window.clearTimeout(lent);
-    lent = window.setTimeout(function () { if (n === tour && etat === 'reflexion') { statut('Ça prend plus de temps que d\'habitude…'); } }, 8000);
+    lent = window.setTimeout(function () {
+      if (n !== tour || etat !== 'reflexion') { return; }
+      statut('Ça prend plus de temps que d\'habitude…');
+      // Gemini sometimes hangs for minutes when it is overloaded: give up after 20 s in all.
+      lent = window.setTimeout(function () { if (n === tour && etat === 'reflexion') { erreur(n, 'trop-lent'); } }, 12000);
+    }, 8000);
   }
 
   function erreur(n, code) {
@@ -252,6 +257,8 @@ window.Voix = (function () {
     // Nothing heard during a conversation: it ends quietly.
     if (code === 'stt-no-text-recognized' || code === 'stt-stream-failed' || code === 'wake-word-timeout') {
       statut(lignes.length ? '' : "Je n'ai rien entendu.");
+    } else if (code === 'trop-lent') {
+      statut('Google ne répond pas en ce moment. Réessaie dans une minute.');
     } else if (code === 'timeout') {
       statut('Home Assistant a mis trop de temps à répondre. Réessaie.');
     } else {
