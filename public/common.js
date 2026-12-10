@@ -81,6 +81,12 @@ window.Commun = (function () {
     texte('heure', d.getHours() + ':' + (m < 10 ? '0' + m : m));
     texte('date', JOURS[d.getDay()] + ' ' + d.getDate() + (d.getDate() === 1 ? 'er ' : ' ') + MOIS[d.getMonth()]);
   }
+  // Runs fn right away, then just after each new minute (0.73.0): the clock turns on time instead of up to
+  // 10 seconds late, and the page wakes up 6 times less often. The delay is recomputed each time, so it never drifts.
+  function chaqueMinute(fn) {
+    fn();
+    window.setTimeout(function () { chaqueMinute(fn); }, 60250 - Date.now() % 60000);
+  }
 
   function moment() {
     var s = HA.etat(C.entites.soleil), h;
@@ -262,6 +268,6 @@ window.Commun = (function () {
   // Only digits and the colon are kept: this text goes into the page as is.
   function heureHA(t) { return t ? String(t).replace(/[^0-9:]/g, '').replace(/^0/, '').replace(':', ' h ') : ''; }
 
-  return { propre: propre, variable: variable, pourcent: pourcent, fleche: fleche, glyY: glyY, courbeGly: courbeGly, lecturesGly: lecturesGly, TROU: TROU, heureHA: heureHA, el: el, texte: texte, fr: fr, degres: degres, echelle: echelle, horloge: horloge, decor: decor, meteo: meteo,
+  return { propre: propre, variable: variable, pourcent: pourcent, fleche: fleche, glyY: glyY, courbeGly: courbeGly, lecturesGly: lecturesGly, TROU: TROU, heureHA: heureHA, el: el, texte: texte, fr: fr, degres: degres, echelle: echelle, horloge: horloge, chaqueMinute: chaqueMinute, decor: decor, meteo: meteo,
     alertes: alertes, popupAvis: popupAvis, fermerAvis: fermerAvis, identifiants: identifiants, cache: cache, defile: defile, iconeMeteo: iconeMeteo, JOURS: JOURS, MOIS: MOIS, METEO: METEO };
 })();

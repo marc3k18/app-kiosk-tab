@@ -200,7 +200,7 @@ button.tu:active { border-color: rgba(255, 255, 255, .6); }
 /* Lock: green when locked, amber when not. */
 .tu.serrure .io, .tu.serrure.on .if { display: none; }
 .tu.serrure.on .io { display: flex; }
-.tu.serrure:not(.on) .ti { background: rgba(107, 224, 165, .16); color: #6BE0A5; }
+.tu.serrure:not(.on) .ti { background: rgba(107, 224, 165, .16); color: var(--ok); }
 .tu.confirme { background: var(--ambre); border-color: var(--ambre); color: var(--nuit); }
 .tu.confirme .te { color: var(--nuit); font-weight: 600; white-space: normal; }
 
@@ -210,7 +210,7 @@ button.tu:active { border-color: rgba(255, 255, 255, .6); }
 .tu.texte .tx { font-size: var(--t3); line-height: 1.35; color: var(--creme); }
 .tu.texte .tx .calme { color: var(--doux); }
 .tu.texte.calme { align-items: center; }
-.tu.texte.calme .ti { background: rgba(107, 224, 165, .14); color: #6BE0A5; }
+.tu.texte.calme .ti { background: rgba(107, 224, 165, .14); color: var(--ok); }
 .tu.texte.alerte { background: var(--entretien-fond); border-color: var(--entretien-bord); }
 .tu.texte.alerte .ti { background: var(--ambre); color: var(--nuit); }
 .tu.texte.info { background: var(--info-fond); border-color: var(--info-bord); }
@@ -219,23 +219,14 @@ button.tu:active { border-color: rgba(255, 255, 255, .6); }
 .tu.texte.grave .ti { background: #FF8F6E; color: var(--nuit); }
 
 /* Outdoor lights: large lanterns. */
-.m-grand .gi { grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.m-grand .tu { flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 22px 26px; gap: 14px; border-radius: 28px; }
-.m-grand .ti { width: 84px; height: 84px; border-radius: 26px; margin-bottom: auto; }
-.m-grand .ti svg { width: 46px; height: 46px; }
-.m-grand .tu .tn { font-size: var(--t6); }
-.m-grand .tu .te { font-size: var(--t4); }
-.m-grand .tt { flex: none; width: 100%; }
 
 /* Holiday: outdoor and indoor side by side, the calendar below. */
 .m-fetes { grid-template-columns: 1fr 1fr; grid-template-areas: "a b" "c c"; }
 .m-fetes .gi { grid-template-columns: 1fr 1fr; }
 .m-fetes .g-c .gi { grid-template-columns: repeat(4, 1fr); }
-.g-a { grid-area: a; } .g-b { grid-area: b; } .g-c { grid-area: c; } .g-d { grid-area: d; } .g-h { grid-area: h; } .g-m { grid-area: m; } .g-s { grid-area: s; } .g-e { grid-area: e; } .g-x { grid-area: x; } .g-v { grid-area: v; }
+.g-a { grid-area: a; } .g-b { grid-area: b; } .g-c { grid-area: c; } .g-d { grid-area: d; } .g-h { grid-area: h; } .g-s { grid-area: s; } .g-e { grid-area: e; } .g-x { grid-area: x; } .g-v { grid-area: v; }
 
 /* Heating, Mode: the mode large at the top, four groups below. */
-.m-mode { grid-template-columns: repeat(4, 1fr); grid-template-areas: "m m m m" "a b c d"; }
-.m-mode .gi { grid-template-columns: 1fr; }
 .tu.choix.gros { background: none; border: 0; padding: 0; min-height: 0; }
 .tu.choix.gros .tn { display: none; }
 .gros .tc { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
@@ -262,7 +253,6 @@ button.tu:active { border-color: rgba(255, 255, 255, .6); }
 .alarme .opt { height: 92px; font-size: var(--t5); border-radius: 22px; padding: 0; }
 
 /* Media: what is playing takes room, with its artwork; the rest stays small. */
-.m-media .gi { grid-template-columns: repeat(4, 1fr); grid-auto-flow: dense; gap: 16px; }
 
 /* Cleaning: the robot on the left with its three controls, the rest on the right. */
 .m-robot { grid-template-columns: 500px 1fr; grid-template-rows: auto 1fr; grid-template-areas: "h a" "h b"; overflow: hidden; }
@@ -274,7 +264,7 @@ button.tu:active { border-color: rgba(255, 255, 255, .6); }
 .tu.robot.absent { border: 0; }
 .rb { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
 .rb svg { width: 440px; height: 306px; }
-.rb .voyant { fill: #6BE0A5; }
+.rb .voyant { fill: var(--ok); }
 .tu.robot.on .voyant { fill: rgb(var(--acc)); }
 .tu.robot.erreur .voyant, .tu.robot.absent .voyant { fill: #FF8F6E; }
 .tu.robot.on .bot { animation: r-va 5s ease-in-out infinite alternate; }
@@ -313,17 +303,9 @@ body.en-ciel #heure, body.en-ciel #date, body.en-ciel #meteo, body.en-ciel #heur
 .mc { margin-top: 4px; }
 .mm { margin: 6px 0 0; max-width: 900px; font-family: Fraunces, serif; font-style: italic; font-size: var(--t4); line-height: 1.3; color: var(--creme); }
 
-/* Calendar: one column per day, seven days. */
+/* Calendar list. */
 .m-liste { overflow: hidden; grid-template-rows: 1fr; align-content: stretch; }
 .p-liste { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
-.p-liste.sem { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; height: 100%; }
-.jr { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px 12px; border-radius: 24px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .13); }
-.jr.auj { background: linear-gradient(180deg, rgba(var(--acc), .24), rgba(var(--acc), .06)); border-color: rgba(var(--acc), .65); }
-.jh { display: flex; flex-direction: column; padding: 0 6px 8px; }
-.jh b { font-family: Fraunces, serif; font-weight: 500; font-size: 58px; line-height: 1; }
-.jh span { font-size: var(--t3); color: var(--doux); }
-.jr.auj .jh span { color: rgb(var(--acc)); font-weight: 600; }
-.jl { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; touch-action: pan-y; min-height: 0; }
 .je { padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .08); font-size: var(--t3); line-height: 1.25; overflow-wrap: break-word; }
 .je b { display: block; font-size: var(--t1); font-weight: 600; color: rgb(var(--acc)); margin-bottom: 2px; }
 .je.vide { background: none; color: rgba(201, 213, 241, .85); font-size: var(--t2); padding: 6px; }
@@ -342,7 +324,7 @@ body.en-ciel #heure, body.en-ciel #date, body.en-ciel #meteo, body.en-ciel #heur
 #reglage { left: 489px; top: 300px; width: 800px; padding: 32px; display: flex; flex-direction: column; gap: 16px; background: rgba(8, 15, 46, .96); font-size: var(--t4); }
 #reglage input { font: inherit; padding: 16px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .4); background: #050A24; color: var(--creme); }
 #reglage button { height: 68px; border-radius: 16px; background: var(--creme); color: var(--nuit); font-weight: 600; }
-#reglage p { margin: 0; color: #FFB9AA; min-height: 1.3em; }
+#reglage p { margin: 0; color: var(--grave-texte); min-height: 1.3em; }
 
 /* Screensaver: glucose */
 body.veille #s { cursor: none; }
@@ -357,7 +339,7 @@ body.veille #heure { position: static; font-size: 118px; letter-spacing: -3px; }
 #gly-p:empty, #gly-z:empty { display: none; }
 #gly.attention, #gly-c.attention { color: var(--ambre); }
 #gly.urgent { background: var(--grave-fond); border-color: var(--grave-bord); }
-#gly-c.urgent { color: #FFB9AA; }
+#gly-c.urgent { color: var(--grave-texte); }
 #gly.vieux { border: 3px dashed rgba(255, 255, 255, .5); color: var(--doux); }
 #gly-ligne { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 38px; margin: 4px 44px 0; font-size: var(--t4); color: var(--doux); white-space: nowrap; }
 #gly-ligne > span { flex: 1; }
@@ -365,7 +347,7 @@ body.veille #heure { position: static; font-size: 118px; letter-spacing: -3px; }
 #gly-ligne i { display: inline-block; width: 34px; }
 #s-droite { text-align: right; }
 #gly-age { text-align: center; font-size: var(--t5); color: var(--doux); }
-#gly-age.vieux { color: #FFB9AA; font-weight: 600; }
+#gly-age.vieux { color: var(--grave-texte); font-weight: 600; }
 #courbe { margin: 10px 26px 0; padding: 14px 12px 8px; height: 217px; box-sizing: border-box; overflow: hidden; }
 #trace { display: block; }
 /* The arrow sticks to the number: the arrow drawing had a lot of empty space around it. */
@@ -378,7 +360,7 @@ body.veille #heure { position: static; font-size: 118px; letter-spacing: -3px; }
 #scene.sans-neige .hiver, #scene.sans-aurore .aurore { display: none; }
 #scene.sol-fonce .nomlum, #scene.sol-fonce .pctlum { stroke: rgba(10, 23, 64, .6); stroke-width: 3px; paint-order: stroke; }
 #scene.sol-fonce .nomlum { fill: #F1F5FF; }
-#scene.sol-fonce .nomlum.on, #scene.sol-fonce .pctlum { fill: #FFC65C; }
+#scene.sol-fonce .nomlum.on, #scene.sol-fonce .pctlum { fill: var(--ambre); }
 #vif { left: 0; top: 0; width: 1778px; height: 1000px; pointer-events: none; overflow: hidden; }
 .v-couche { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .v-couche i { position: absolute; display: block; }
@@ -498,9 +480,9 @@ body.veille.v-alerte #haut { margin-top: 50px; }
 .p-vie i:nth-child(11) { left: 90%; animation-delay: -17s; width: 5px; height: 5px; animation-duration: 46s; } .p-vie i:nth-child(12) { left: 96%; animation-delay: -7s; }
 @keyframes p-monte { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: .55; } 50% { transform: translate(40px, -520px); opacity: .3; } 90% { opacity: .5; } 100% { transform: translate(-20px, -1040px); opacity: 0; } }
 /* A tab arriving: panels rise into place one after the other. */
-.gr, .jr { animation: p-entre .5s cubic-bezier(.2, .8, .2, 1) both; }
-.gr:nth-child(2), .jr:nth-child(2) { animation-delay: .05s; } .gr:nth-child(3), .jr:nth-child(3) { animation-delay: .1s; } .gr:nth-child(4), .jr:nth-child(4) { animation-delay: .15s; }
-.gr:nth-child(5), .jr:nth-child(5) { animation-delay: .2s; } .gr:nth-child(6), .jr:nth-child(6) { animation-delay: .25s; } .jr:nth-child(7) { animation-delay: .3s; }
+.gr { animation: p-entre .5s cubic-bezier(.2, .8, .2, 1) both; }
+.gr:nth-child(2) { animation-delay: .05s; } .gr:nth-child(3) { animation-delay: .1s; } .gr:nth-child(4) { animation-delay: .15s; }
+.gr:nth-child(5) { animation-delay: .2s; } .gr:nth-child(6) { animation-delay: .25s; }
 @keyframes p-entre { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 /* The shield sends a wave, like a quiet radar. */
 .bouclier::before, .bouclier::after { content: ''; position: absolute; left: 25px; top: 25px; width: 200px; height: 200px; border-radius: 50%; border: 3px solid rgba(var(--b), .7); opacity: 0; animation: p-onde 4.2s ease-out infinite; }
@@ -567,7 +549,6 @@ body.veille.v-alerte #haut { margin-top: 50px; }
 .mi.w-pouring .mi-gouttes i { animation-duration: .7s; }
 .mi.w-windy .mi-nuage, .mi.w-windy-variant .mi-nuage { animation-duration: 1.8s; }
 .mi.w-partlycloudy .n1 { left: 40px; top: 78px; }
-.m-grand .tu .niv { background: linear-gradient(90deg, rgba(255, 198, 92, .08), rgba(255, 198, 92, .34)); }
 /* The strip: a long list of choices on a single row that slides under the finger. A tap targets a choice, Confirm applies it. */
 .tu.choix.bande { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; row-gap: 10px; }
 .tu.choix.bande .tn { grid-column: 1 / -1; }
@@ -586,17 +567,11 @@ body.veille.v-alerte #haut { margin-top: 50px; }
 button.tu, .opt, .p-onglet, .p-fermer, .ok, .lt { transition: transform .12s ease-out, opacity .12s ease-out; }
 button.tu:active, .opt:active, .p-onglet:active, .p-fermer:active, .ok:active, .lt:active { transform: scale(.97); opacity: .82; }
 /* A started action says so: the tile turns green, with a check mark. */
-.tu.envoye { border-color: #6BE0A5; background: rgba(107, 224, 165, .22); }
-.tu.envoye .ti { background: #6BE0A5; color: var(--nuit); }
+.tu.envoye { border-color: var(--ok); background: rgba(107, 224, 165, .22); }
+.tu.envoye .ti { background: var(--ok); color: var(--nuit); }
 /* A switch state is told only once, by its pill. */
 .tu .te:empty { display: none; }
 /* Pages fill the height, with larger touch targets. */
-.m-grand, .m-media { grid-template-rows: 1fr; align-content: stretch; overflow: hidden; }
-.m-grand .gi { flex: 1; grid-template-rows: 1fr 1fr; grid-auto-rows: 1fr; }
-.m-media .gr { height: 100%; }
-.m-media .gi { height: 100%; grid-template-rows: 1fr 1fr; grid-auto-rows: 1fr; }
-.m-mode { grid-template-rows: auto 1fr; align-content: stretch; }
-.m-mode .gi { flex: 1; grid-auto-rows: minmax(96px, 150px); }
 .g-quatre .gi { grid-template-columns: repeat(4, 1fr) !important; }
 /* Calendar: what is over today fades out. */
 .je.passe { opacity: .5; }
@@ -684,7 +659,7 @@ body.en-ciel .v-ampoule { display: none; }
 .m-meteo .tu.astre .tn { color: var(--creme); }
 .m-meteo .g-e, .m-meteo .g-j { border-top: 0; padding: 0; }
 .pc { padding: 7px 8px; gap: 6px; }
-.pc .ph { color: #C9D5F1; }
+.pc .ph { color: var(--doux); }
 .pc b { color: var(--creme); }
 .jours .pc { gap: 9px; }
 .m-meteo .g-d { margin-top: 4px; }
@@ -880,7 +855,7 @@ aside { overflow: hidden; }
 .pp-s { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pp-s > span { font-size: var(--t3); font-weight: 600; }
 .pp-s > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.pp-go { height: 84px; margin-top: 6px; border-radius: 22px; font-size: var(--t5); font-weight: 700; background: #6BE0A5; color: var(--nuit); border: 0; }
+.pp-go { height: 84px; margin-top: 6px; border-radius: 22px; font-size: var(--t5); font-weight: 700; background: var(--ok); color: var(--nuit); border: 0; }
 .pp-go.conf { background: var(--ambre); }
 .pp-go:disabled { background: rgba(255, 255, 255, .1); color: var(--doux); }
 .pp-n { margin: 0; font-size: var(--t1); text-align: center; color: var(--doux); }
@@ -896,7 +871,7 @@ aside { overflow: hidden; }
 .ag-j { font-family: Fraunces, serif; font-style: italic; font-size: var(--t8); }
 .ag-l { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; overflow-y: auto; touch-action: pan-y; min-height: 0; flex: 1; }
 .ag-c { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: var(--t3); color: var(--doux); }
-.ag-c svg { flex: none; width: 26px; height: 26px; fill: none; stroke: #6BE0A5; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ag-c svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ag-bl { display: flex; flex-direction: column; overflow-y: auto; touch-action: pan-y; min-height: 0; }
 .ag-r { display: flex; gap: 16px; align-items: flex-start; padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, .12); }
 .ag-d { flex: none; width: 138px; display: flex; flex-direction: column; }
@@ -905,7 +880,7 @@ aside { overflow: hidden; }
 .ag-e { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
 .ag .je { border-left: 5px solid #86B6FF; background: rgba(134, 182, 255, .15); font-size: var(--t3); font-weight: 600; }
 .ag .je b { font-size: var(--t1); font-weight: 400; color: var(--doux); margin: 2px 0 0; }
-.ag .je.c-bac { border-color: #6BE0A5; background: rgba(107, 224, 165, .14); }
+.ag .je.c-bac { border-color: var(--ok); background: rgba(107, 224, 165, .14); }
 .ag .je.c-sport { border-color: #FF8F6E; background: rgba(255, 143, 110, .16); }
 .ag .je.c-gars { border-color: #B9A0FF; background: rgba(185, 160, 255, .16); }
 .ag .je.passe { opacity: .5; }
@@ -924,9 +899,9 @@ aside { overflow: hidden; }
 .ag-k.retard .k2 { color: #FF8F6E; }
 .ag-k em { flex: none; font-style: normal; font-size: var(--t1); font-weight: 600; padding: 4px 11px; border-radius: 999px; background: rgba(255, 159, 198, .18); color: #FF9FC6; }
 .ag-k em.l1, .ag-fb.l1 b { color: #86B6FF; } .ag-k em.l1 { background: rgba(134, 182, 255, .18); }
-.ag-k em.l2 { color: #FFC65C; background: rgba(255, 198, 92, .18); }
-.ag-k em.l3 { color: #6BE0A5; background: rgba(107, 224, 165, .18); }
-.ag-k.fait { opacity: .6; } .ag-k.fait i { background: #6BE0A5; border-color: #6BE0A5; } .ag-k.fait .k1 { text-decoration: line-through; }
+.ag-k em.l2 { color: var(--ambre); background: rgba(255, 198, 92, .18); }
+.ag-k em.l3 { color: var(--ok); background: rgba(107, 224, 165, .18); }
+.ag-k.fait { opacity: .6; } .ag-k.fait i { background: var(--ok); border-color: var(--ok); } .ag-k.fait .k1 { text-decoration: line-through; }
 .ag-k:active { opacity: .7; }
 
 /* ===== Media: what is playing featured, all devices on the right ===== */
@@ -1003,7 +978,7 @@ body.charge aside { visibility: hidden; }
 /* A glucose reading that is too old: dashed frame, pale number, its age in pink. */
 .carre.vieux { background: rgba(8, 15, 46, .35); border: 2px dashed rgba(255, 255, 255, .5); }
 .carre.vieux .v { color: var(--doux); }
-.carre.vieux #gly-u { color: #FFB9AA; font-weight: 600; }
+.carre.vieux #gly-u { color: var(--grave-texte); font-weight: 600; }
 /* Home Assistant no longer answers: what comes from it turns dashed and pale, so it is not read as live.
    No opacity here: on this tablet, a separate layer for the right column is drawn squashed. */
 body.debranche .carre, body.debranche .carte, body.debranche #p-venir, body.debranche #p-canadiens, body.debranche #lecteur, body.debranche .m, body.debranche #heures span { border: 2px dashed rgba(255, 255, 255, .6); }
@@ -1119,9 +1094,9 @@ body.repos *, body.repos *::before, body.repos *::after { animation-play-state: 
    Like Environment Canada: yellow, orange, red. A special weather statement (no colour at EC) is blue. Orange by default.
    --avis-bande: the top banner. --avis-carte, --avis-bord, --avis-texte, --avis-titre: the Weather card, the Weather page tiles and the popup frame. */
 body { --avis-bande: rgba(196, 88, 14, .25); --avis-carte: rgba(164, 70, 10, .8); --avis-bord: rgba(255, 196, 140, .75); --avis-texte: #FFF1E2; --avis-titre: #FFC48F; }
-body[data-avis="rouge"] { --avis-bande: rgba(150, 30, 36, .25); --avis-carte: rgba(132, 32, 38, .8); --avis-bord: rgba(255, 190, 170, .7); --avis-texte: #FFE9E2; --avis-titre: #FFB9AA; }
+body[data-avis="rouge"] { --avis-bande: rgba(150, 30, 36, .25); --avis-carte: rgba(132, 32, 38, .8); --avis-bord: rgba(255, 190, 170, .7); --avis-texte: #FFE9E2; --avis-titre: var(--grave-texte); }
 body[data-avis="jaune"] { --avis-bande: rgba(236, 196, 46, .25); --avis-carte: rgba(214, 172, 28, .88); --avis-bord: rgba(255, 238, 160, .85); --avis-texte: #221A00; --avis-titre: #3A2C00; --avis-bande-texte: #FFF8DC; }
-body[data-avis="bulletin"] { --avis-bande: rgba(30, 78, 160, .25); --avis-carte: rgba(28, 58, 118, .82); --avis-bord: rgba(140, 190, 255, .75); --avis-texte: #EEF5FF; --avis-titre: #A9D0FF; }
+body[data-avis="bulletin"] { --avis-bande: rgba(30, 78, 160, .25); --avis-carte: rgba(28, 58, 118, .82); --avis-bord: rgba(140, 190, 255, .75); --avis-texte: #EEF5FF; --avis-titre: var(--info-texte); }
 /* Grey (Dec. 6 2026): an alert for which Environment Canada gives no known colour (sensor.tp_meteo_alerte_niveau = gris). */
 body[data-avis="gris"] { --avis-bande: rgba(120, 128, 148, .25); --avis-carte: rgba(70, 76, 96, .85); --avis-bord: rgba(200, 206, 220, .6); --avis-texte: #F1F3F8; --avis-titre: #D5DAE6; }
 /* The home Weather card and the alert tiles of the Weather page: a tap opens the popup. */
@@ -1202,18 +1177,18 @@ body.en-ciel .v-etoile-sapin { display: none; }
 .pl-bar { position: absolute; left: 24px; top: 748px; width: 1628px; height: clamp(96px, calc(100% - 756px), 126px); box-sizing: border-box; padding: 0 28px; border-radius: 26px; background: rgba(8, 15, 46, .66);
   border: 1px solid rgba(255, 255, 255, .17); display: flex; align-items: center; gap: 28px; --c: 255,211,138; }
 .pl-q { flex: none; display: flex; flex-direction: column; gap: 2px; }
-.pl-q span { font-size: 20px; color: #C9D5F1; }
+.pl-q span { font-size: 20px; color: var(--doux); }
 .pl-q b { font-family: Fraunces, serif; font-weight: 500; font-size: 38px; line-height: 1; }
 .pl-sw { flex: none; transition: background-color .3s, color .3s; }
 .pl-bar.absent .pl-sw { border-style: dashed; }
 .pl-gg { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
-.pl-gt { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; color: #C9D5F1; }
-.pl-gt b { font-family: Fraunces, serif; font-weight: 500; font-size: 30px; line-height: 1; color: #F7F3E8; }
+.pl-gt { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; color: var(--doux); }
+.pl-gt b { font-family: Fraunces, serif; font-weight: 500; font-size: 30px; line-height: 1; color: var(--creme); }
 .pl-g { position: relative; height: 64px; border-radius: 20px; touch-action: none; }
 .pl-gi { position: absolute; left: 0; pointer-events: none; transition: width .2s; }
 .pl-cc { display: flex; flex: none; }
-.pl-c { flex: none; box-sizing: border-box; padding: 0; border-radius: 50%; background: rgb(var(--k)); color: #0A1740; font-weight: 600; }
-.pl-msg { margin: 0; flex: 1; font-size: 23px; color: #C9D5F1; }
+.pl-c { flex: none; box-sizing: border-box; padding: 0; border-radius: 50%; background: rgb(var(--k)); color: var(--nuit); font-weight: 600; }
+.pl-msg { margin: 0; flex: 1; font-size: 23px; color: var(--doux); }
 /* Performance measurement flags (URL ":sans-..."), see plan-lights.js. */
 .pl-sans-noel .m-guirlande, .pl-sans-voile .pl-voile, .pl-sans-lueurs .pl-lueur, .pl-sans-image img.pl-svg { display: none; }
 /* Brightness (--f, 0 to 1, set by plan-lights.js) also sets the halo of each lit fixture, LEDs and strips included (0.60.0). */
@@ -1270,7 +1245,7 @@ body.en-ciel .v-etoile-sapin { display: none; }
 /* Light names: cream, 21 px, on a dark pill, always visible. Off: pale. Unavailable: italic, dashed pill. */
 .pl-nom { font-size: 21px; line-height: 26px; font-weight: 500; color: #B9C4DE; background: rgba(9, 16, 44, .82); padding: 1px 10px 2px; border-radius: 14px; text-shadow: none; }
 .pl-nom.on { color: #FFF6E2; background: rgba(9, 16, 44, .9); }
-.pl-nom.absent { color: #C9D5F1; font-style: italic; border: 1.5px dashed rgba(201, 213, 241, .6); padding: 0 9px 1px; }
+.pl-nom.absent { color: var(--doux); font-style: italic; border: 1.5px dashed rgba(201, 213, 241, .6); padding: 0 9px 1px; }
 .pl-nom.pl-ind:not(.absent) { display: none; }
 /* The room name lights up when one of its lights is on. */
 .pl-noms text { fill: #7C88AA; stroke: #0B1230; opacity: .85; transition: fill .4s, opacity .4s; }
@@ -1283,14 +1258,14 @@ body.en-ciel .v-etoile-sapin { display: none; }
 /* Bottom bar: a real switch that tells the state, a slider with a handle, more widely spaced circles. */
 .pl-q { width: 210px; }
 .pl-sw { position: relative; width: auto; min-width: 236px; height: 72px; padding: 0 0 0 112px; background: transparent; border: 0; border-radius: 0;
-  color: #F7F3E8; font-size: 26px; font-weight: 500; text-align: left; white-space: nowrap; }
+  color: var(--creme); font-size: 26px; font-weight: 500; text-align: left; white-space: nowrap; }
 .pl-sw::before { content: ''; position: absolute; left: 0; top: 10px; width: 96px; height: 52px; border-radius: 26px; background: #2A3560; border: 2px solid #6B789F; box-sizing: border-box;
   transition: background-color .3s, border-color .3s; }
 .pl-sw::after { content: ''; position: absolute; left: 6px; top: 16px; width: 40px; height: 40px; border-radius: 50%; background: #B9C4DE; transition: left .25s, background-color .25s; }
 .pl-bar.on .pl-sw { background: transparent; color: #FFF6E2; }
 .pl-bar.on .pl-sw::before { background: rgb(var(--c)); border-color: #FFF6E2; }
 .pl-bar.on .pl-sw::after { left: 50px; background: #FFFFFF; box-shadow: 0 2px 5px rgba(0, 0, 0, .45); }
-.pl-bar.absent .pl-sw { color: #C9D5F1; font-style: italic; }
+.pl-bar.absent .pl-sw { color: var(--doux); font-style: italic; }
 .pl-bar.absent .pl-sw::before { background: transparent; border-style: dashed; }
 .pl-bar.absent .pl-sw::after { background: transparent; border: 2px dashed #6B789F; box-sizing: border-box; }
 .pl-g { background: transparent; overflow: visible; }
@@ -1397,7 +1372,7 @@ body.en-ciel .p-guirlande .v-ampoule { display: block; }
 .c7 { --r: 255, 122, 150; }
 .vx-b .ic { position: relative; }
 /* Small green dot: the microphone listens for the wake word. */
-.vx-point { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 50%; background: #6BE0A5; border: 2px solid #0A1338; display: none; }
+.vx-point { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); border: 2px solid #0A1338; display: none; }
 .vx-b.eveil .vx-point { display: block; animation: vx-respire 3s ease-in-out infinite; }
 .vx-b.vx-ecoute .ic { animation: vx-pouls 1.1s ease-in-out infinite; }
 @keyframes vx-respire { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
@@ -1410,7 +1385,7 @@ body.en-ciel .p-guirlande .v-ampoule { display: block; }
 .vx-av.parle { box-shadow: 0 0 26px rgba(255, 122, 150, .8); }
 .vx-c { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 10px 30px 16px; overflow-y: auto; touch-action: pan-y; }
 .vx-l { max-width: 78%; padding: 16px 24px; border-radius: 26px; font-size: var(--t7); line-height: 1.3; }
-/* What Marc said: on the right, amber. What the assistant answered: on the left, rose. */
+/* What the user said: on the right, amber. What the assistant answered: on the left, rose. */
 .vx-moi { align-self: flex-end; background: rgba(255, 198, 92, .16); border: 1px solid rgba(255, 198, 92, .5); color: var(--creme); border-bottom-right-radius: 8px; }
 .vx-elle { align-self: flex-start; background: rgba(255, 122, 150, .14); border: 1px solid rgba(255, 122, 150, .45); color: var(--creme); border-bottom-left-radius: 8px; }
 .vx-s { flex: none; padding: 14px 30px 24px; font-size: var(--t6); color: var(--doux); font-style: italic; min-height: 32px; }

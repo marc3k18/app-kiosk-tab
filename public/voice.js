@@ -118,7 +118,7 @@ window.Voix = (function () {
     gestion = null;
   }
 
-  // A soft three-note chime (Marc chose it, 0.71.2): the tablet heard the wake word (or the button) and is listening.
+  // A soft three-note chime (0.71.2): the tablet heard the wake word (or the button) and is listening.
   // Each note is a sine with a quiet octave above it (a small bell), a quick attack and a soft decay; all is quiet
   // after about 0.65 s.
   function bip() {
@@ -238,7 +238,7 @@ window.Voix = (function () {
     dessiner();
   }
 
-  // Plan B (0.72.0, Marc said go): when Google is slow or overloaded, the same request goes to the backup pipeline of
+  // Plan B (0.72.0): when Google is slow or overloaded, the same request goes to the backup pipeline of
   // local.js (voix.pipelineSecours: another Gemini model for the text, another one for the transcription), once per
   // sentence. With the text already transcribed, only the text is sent; otherwise the recorded sound is sent again.
   var texteTour = 0, secoursTour = 0;
@@ -265,7 +265,7 @@ window.Voix = (function () {
   var SURCHARGE = /\b503\b|UNAVAILABLE|high demand|overloaded|problem getting a response/i, dernier = '', occupe = 0;
   function reessayer(texte, essai) {
     var avant = tour, n = ++tour; secoursTour = secoursTour === avant ? n : 0;
-    etat = 'reflexion'; statut('Lexie est occupée, je réessaie…');
+    etat = 'reflexion'; statut((C.voix.nom || 'Lexie') + ' est occupée, je réessaie…');
     window.setTimeout(function () {
       if (n !== tour) { return; }
       var o = { type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: secoursTour ? C.voix.pipelineSecours : C.voix.pipeline, input: { text: texte } };
@@ -493,7 +493,9 @@ window.Voix = (function () {
   // repo. Words: a bip, then 2.4 s. House noise: up to one minute, to teach the model what is NOT the wake word.
   // Wake word listening is paused while the mode is open.
   var rec = null;
-  var SORTES = { hey: 'Hey Lexie', ok: 'OK Lexie', bruit: 'Bruit de la maison' };
+  // The assistant's name comes from local.js (voix.nom): the recorded phrases are "Hey <name>" and "OK <name>".
+  var NOM = K.propre(C.voix.nom || 'Lexie');
+  var SORTES = { hey: 'Hey ' + NOM, ok: 'OK ' + NOM, bruit: 'Bruit de la maison' };
   var MOT_MS = 2400, BRUIT_MS = 60000;
   function ouvrirEnreg() {
     var v = '1';
@@ -503,7 +505,7 @@ window.Voix = (function () {
     try { v = window.localStorage.getItem('voix-enreg') || '1'; } catch (e) { /* nothing */ }
     rec = { voix: v, sorte: 'hey', actif: false, morceaux: [], fin: 0, minuterie: null, dernier: null, compte: null, envoi: false, el: document.createElement('div') };
     rec.el.id = 'p-voix';
-    rec.el.innerHTML = '<div class="vx en"><div class="pp-h"><h3 class="gt">Enregistrer pour Lexie</h3>' +
+    rec.el.innerHTML = '<div class="vx en"><div class="pp-h"><h3 class="gt">Enregistrer pour ' + NOM + '</h3>' +
       '<button type="button" class="pp-f" data-ef="1">Fermer</button></div><div class="vx-c en-c"></div><div class="vx-s"></div></div>';
     rec.el.addEventListener('click', function (ev) {
       var b = ev.target.closest('button');
@@ -539,13 +541,13 @@ window.Voix = (function () {
     h += '</div><div class="en-r"><span class="en-t">Quoi?</span>';
     for (k in SORTES) { if (SORTES.hasOwnProperty(k)) { h += '<button type="button" class="pp-f' + (rec.sorte === k ? ' choisi' : '') + '" data-sorte="' + k + '">' + SORTES[k] + (k === 'bruit' ? ' (1 min)' : '') + '</button>'; } }
     h += '</div><p class="en-a">' + (rec.sorte === 'bruit' ?
-      'Appuie, puis laisse la vie normale continuer : télé, jasette, vaisselle. Personne ne dit « Lexie ».' :
+      'Appuie, puis laisse la vie normale continuer : télé, jasette, vaisselle. Personne ne dit « ' + NOM + ' ».' :
       'Appuie, attends le bip, puis dis « ' + SORTES[rec.sorte] + ' » une seule fois. Change de place et de ton d\'une fois à l\'autre.') + '</p>';
     h += '<div class="en-r en-centre"><button type="button" class="en-go' + (rec.actif ? ' actif' : '') + '" data-go="1">' + (rec.actif ? (rec.sorte === 'bruit' ? 'Arrêter' : 'J\'écoute…') : '● Enregistrer') + '</button>' +
       (rec.dernier && !rec.actif ? '<button type="button" class="pp-f" data-eff="1">Effacer le dernier</button>' : '') + '</div>';
     if (n) {
       moi = (n.par_voix && n.par_voix['voix ' + rec.voix]) || {};
-      h += '<p class="en-n">Voix ' + rec.voix + ' : ' + (moi.hey || 0) + ' Hey Lexie, ' + (moi.ok || 0) + ' OK Lexie.<br>En tout : ' + n.hey + ' Hey Lexie, ' + n.ok + ' OK Lexie, ' +
+      h += '<p class="en-n">Voix ' + rec.voix + ' : ' + (moi.hey || 0) + ' ' + SORTES.hey + ', ' + (moi.ok || 0) + ' ' + SORTES.ok + '.<br>En tout : ' + n.hey + ' ' + SORTES.hey + ', ' + n.ok + ' ' + SORTES.ok + ', ' +
         Math.round(n.secondes_bruit / 60) + ' min de bruit.</p>';
     }
     c.innerHTML = h;

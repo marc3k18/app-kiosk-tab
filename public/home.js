@@ -471,9 +471,9 @@
   rail();
   Pages.brancher();
   Scene.construire(el('scene'), C.lumieres);
-  K.echelle(); K.horloge();
+  K.echelle();
   window.addEventListener('resize', K.echelle);
-  window.setInterval(function () { K.horloge(); heures(); }, 10000);
+  K.chaqueMinute(function () { K.horloge(); heures(); });
   // Every minute, Upcoming removes what just ended, and the age of the glucose reading is refreshed
   // (without news from Home Assistant, nothing else redraws the numbers).
   window.setInterval(function () { agenda(); if (!repos) { chiffres(); } }, 60000);

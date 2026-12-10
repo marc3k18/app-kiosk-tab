@@ -74,9 +74,9 @@
   }
 
   Scene.construire(el('scene'), C.lumieres);
-  K.echelle(); K.horloge();
+  K.echelle();
   window.addEventListener('resize', K.echelle);
-  window.setInterval(K.horloge, 10000);
+  K.chaqueMinute(K.horloge);
   window.setInterval(bouger, 60000);
   // Same notice as the home screen when Home Assistant stops answering; it goes away as soon as the link is back.
   function etat(e) {

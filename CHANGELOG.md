@@ -3,22 +3,23 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-10: 0.73.0. Clock turns exactly on the minute; dead CSS removed; palette colours through CSS variables; browser smoke test (headless Chromium, fake Home Assistant) in bin/test.sh; assistant name taken from local.js; changelog in English.
 - 2026-12-08: 0.72.0. Voice plan B: when Google is slow or overloaded, the sentence goes once to a backup pipeline (voix.pipelineSecours in local.js).
-- 2026-12-08: 0.71.2. soft three-note chime when the assistant wakes up (Marc's choice)
-- 2026-12-07: 0.71.1. recording mode: the end of the bip is no longer taken for a voice
-- 2026-12-07: 0.71.0. hidden recording mode (long press on Parler) to collect real voices for the Hey Lexie wake word
-- 2026-12-07: 0.70.16. Lexie : Speech-to-Phrase local d'abord, Google si la phrase n'est pas une commande
-- 2026-12-07: 0.70.15. Lexie abandonne après 20 s si Gemini ne répond pas
-- 2026-12-07: 0.70.14. Lexie : quand Google est débordé (erreur 503), on réessaie la même phrase 2 fois au lieu d'afficher l'erreur en anglais
-- 2026-12-07: 0.70.13. Lexie plus grande et dézoomée : face et épaules, portrait 210 x 280
-- 2026-12-07: 0.70.12. Bigger Lexie avatar (150 px), still and talking images share the same framing.
-- 2026-12-07: 0.70.11. Voix : nouvel essai quand Google ne rend pas de texte
-- 2026-12-07: 0.70.10. Lexie : le bip n'est plus pris pour une voix
-- 2026-12-07: 0.70.9. Lexie : la conversation continue sans Hey Jarvis, place pour son image
-- 2026-12-07: 0.70.8. Voix: fin de phrase détectée même pour une voix lointaine (seuils plus bas), journal des niveaux pour le diagnostic
-- 2026-12-07: 0.70.7. Voix: gain du micro réglable (7) avec limiteur doux, phrase finie après 1,6 s, heures et degrés dits comme du monde, écran de veille retenu pendant une conversation
-- 2026-12-07: 0.70.6. Voix: la page décide de la fin de la phrase (1,3 s de silence), Home Assistant ne coupe plus après le premier mot
-- 2026-12-07: 0.70.5. Voix: la réponse passe par le relais /tts du serveur (fichier entier, même origine) et la page la joue elle-même
+- 2026-12-08: 0.71.2. Soft three-note chime when the assistant wakes up.
+- 2026-12-07: 0.71.1. Recording mode: the end of the beep is no longer taken for a voice.
+- 2026-12-07: 0.71.0. Hidden recording mode (long press on Parler) to collect real voices for a custom wake word.
+- 2026-12-07: 0.70.16. Voice: local Speech-to-Phrase first, Google only when the sentence is not a known command.
+- 2026-12-07: 0.70.15. Voice: give up after 20 s when the language model does not answer.
+- 2026-12-07: 0.70.14. Voice: when Google is overloaded (error 503), retry the same sentence twice instead of showing the raw error.
+- 2026-12-07: 0.70.13. Bigger assistant portrait, face and shoulders, 210 x 280.
+- 2026-12-07: 0.70.12. Bigger assistant avatar (150 px), still and talking images share the same framing.
+- 2026-12-07: 0.70.11. Voice: ask again when speech-to-text returns no text.
+- 2026-12-07: 0.70.10. Voice: the beep is no longer taken for a voice.
+- 2026-12-07: 0.70.9. Voice: the conversation goes on without the wake word; room for an assistant image.
+- 2026-12-07: 0.70.8. Voice: end of sentence detected for a far voice too (lower thresholds), level log for diagnosis.
+- 2026-12-07: 0.70.7. Voice: adjustable microphone gain with a soft limiter, sentence ends after 1.6 s of silence, times and degrees spoken naturally, screensaver held during a conversation.
+- 2026-12-07: 0.70.6. Voice: the page decides when the sentence ends (1.3 s of silence); Home Assistant no longer cuts after the first word.
+- 2026-12-07: 0.70.5. Voice: the spoken answer goes through the server's /tts relay (whole file, same origin) and the page plays it itself.
 - 2026-12-07: 0.70.4. Voice: spoken answer from a plain audio file, better far voice pickup
 - 2026-12-07: 0.70.3. Voice: the answer is spoken through Fully Kiosk
 - 2026-12-07: 0.70.2. Voice: answer shown as it arrives, slow answer notice, louder microphone

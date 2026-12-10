@@ -30,6 +30,16 @@ egal(K.glyY(2), 0, 'glyY bas');
 egal(K.glyY(10), 0.55, 'glyY 10');
 egal(K.glyY(22), 1, 'glyY haut');
 egal(K.glyY(40), 1, 'glyY borné');
+// Clock on the minute (0.73.0): the next run is just after the next minute, never more than a minute away.
+(function () {
+  var vrai = global.setTimeout, delai = null, appels = 0, maintenant = Date.now;
+  global.setTimeout = function (f, d) { delai = d; return 0; };
+  Date.now = function () { return 1700000077000; }; // 37 seconds into a minute
+  K.chaqueMinute(function () { appels++; });
+  Date.now = maintenant; global.setTimeout = vrai;
+  egal(appels, 1, 'chaqueMinute lance tout de suite');
+  egal(delai, 23250, 'chaqueMinute attend la minute suivante');
+}());
 // Lights
 global.HA.etats['light.a'] = { state: 'on', attributes: { brightness: 128, supported_color_modes: ['brightness'] } };
 global.HA.etats['light.b'] = { state: 'on', attributes: { supported_color_modes: ['onoff'] } };

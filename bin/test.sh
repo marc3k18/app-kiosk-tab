@@ -1,5 +1,5 @@
 #!/bin/bash
-# Offline checks of the code, run before every commit (and by CI).
+# Offline checks of the code, run before every commit (and by CI). Includes a browser smoke test when Chromium is installed.
 # Rules: only test the files of this repository; never call the live site; exit non-zero at the first failure.
 # Pitfall: node --check rejects module syntax (import, export) in a .js file. Write classic scripts, or name modules .mjs.
 # Usage: bash bin/test.sh   (ends with "All tests passed.")
@@ -18,4 +18,7 @@ out=$(node tests/unit.js 2>&1) || ko "unit tests: $out"
 ok "$(printf '%s\n' "$out" | tail -1)"
 out=$(bash bin/bundle.sh --check 2>&1) || ko "$out"
 ok "JavaScript bundles up to date"
+# Smoke test in headless Chromium against a fake Home Assistant (skipped where there is no Chromium).
+out=$(node tests/smoke.js 2>&1) || ko "$out"
+ok "$(printf '%s\n' "$out" | tail -1)"
 echo "All tests passed."

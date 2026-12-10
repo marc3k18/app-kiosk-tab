@@ -24,5 +24,5 @@ window.KIOSK_LOCAL = {
   // Icons for tile names that are people (see the ICONES list in page.js).
   iconesParNom: { 'Alex': 'personne', 'Sam': 'personne', 'Alex ZzZ': 'dodo' },
   // Voice assistant: id of the Assist pipeline (Settings, Voice assistants). Its wake word is set in Home Assistant.
-  voix: { pipeline: '01abcdefghijklmnopqrstuvwx', nom: 'Ginette', mot: 'Hey Jarvis' }
+  voix: { pipeline: '01abcdefghijklmnopqrstuvwx', nom: 'Lexie', mot: 'Hey Jarvis' }
 };
