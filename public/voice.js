@@ -168,6 +168,7 @@ window.Voix = (function () {
         gestion = d.runner_data ? d.runner_data.stt_binary_handler_id : null;
         if (etat === 'ecoute') { statut("J'écoute…"); }
         if (rejouer && gestion !== null) { r = rejouer; rejouer = null; r.forEach(envoyerSon); finSon(); }
+        aParler = []; finTexte = false; ditJusqua = 0; joue = false;
         break;
       case 'wake_word-end':
         if (!d.wake_word_output || !d.wake_word_output.wake_word_id) { break; }
@@ -181,7 +182,7 @@ window.Voix = (function () {
       case 'stt-end':
         finSon(); etat = 'reflexion';
         t = d.stt_output && d.stt_output.text ? String(d.stt_output.text).trim() : '';
-        if (t) { ligne('moi', t); statut('Je réfléchis…'); dernier = t; occupe = 0; texteTour = n; }
+        if (t) { ligne('moi', t); statut('Je réfléchis…'); dernier = t; occupe = 0; }
         patience(n);
         break;
       case 'intent-progress':
@@ -190,6 +191,9 @@ window.Voix = (function () {
         if (t) {
           if (!enCours) { enCours = ['elle', '']; lignes.push(enCours); ouvrirFenetre(); }
           enCours[1] += t; redessinerLignes();
+          // Complete sentences go to the voice right away (20 letters at least, so a short « Oui. » waits).
+          t = /^[\s\S]*[.!?\u2026](?=\s)/.exec(enCours[1].slice(ditJusqua));
+          if (t && t[0].trim().length >= 20) { ditJusqua += t[0].length; direMorceau(t[0], n); }
         }
         break;
       case 'intent-end':
@@ -202,7 +206,6 @@ window.Voix = (function () {
         if (r.response && r.response.response_type === 'error' && SURCHARGE.test(t)) {
           if (enCours) { lignes.splice(lignes.indexOf(enCours), 1); enCours = null; redessinerLignes(); }
           window.clearTimeout(lent);
-          if (dernier && secoursTour !== n && C.voix.pipelineSecours) { versSecours(n, true); break; }
           if (dernier && occupe < 2) { occupe++; reessayer(dernier, occupe); break; }
           t = 'Google est débordé en ce moment. Réessaie dans une minute.';
         }
@@ -211,7 +214,9 @@ window.Voix = (function () {
         dit = t || (enCours ? enCours[1] : '');
         enCours = null; window.clearTimeout(lent);
         statut('');
-        if (dit) { parler(dit, n); }
+        finTexte = true;
+        if (dit.length > ditJusqua && dit.slice(ditJusqua).trim()) { direMorceau(dit.slice(ditJusqua), n); }
+        else if (ditJusqua && !joue && !aParler.length) { finTour(n); }
         break;
       case 'error':
         erreur(n, d.code || '', d.message || '');
@@ -238,37 +243,14 @@ window.Voix = (function () {
     dessiner();
   }
 
-  // Plan B (0.72.0): when Google is slow or overloaded, the same request goes to the backup pipeline of
-  // local.js (voix.pipelineSecours: another Gemini model for the text, another one for the transcription), once per
-  // sentence. With the text already transcribed, only the text is sent; otherwise the recorded sound is sent again.
-  var texteTour = 0, secoursTour = 0;
-  function versSecours(ancien, texte) {
-    var n = ++tour, o;
-    secoursTour = n; window.clearTimeout(lent);
-    if (enCours) { lignes.splice(lignes.indexOf(enCours), 1); enCours = null; redessinerLignes(); }
-    if (texte) {
-      o = { type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: C.voix.pipelineSecours, input: { text: dernier } };
-    } else {
-      o = { type: 'assist_pipeline/run', start_stage: 'stt', end_stage: 'intent', pipeline: C.voix.pipelineSecours,
-        input: { sample_rate: 16000, no_vad: true }, timeout: 60 };
-      rejouer = phrase.slice(); gestion = null;
-    }
-    if (conversation) { o.conversation_id = conversation; }
-    etat = 'reflexion'; statut('Google est lent, je passe par le plan B…'); patience(n);
-    if (!HA.executer(o, function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); })) {
-      rejouer = null; erreur(n, 'refus');
-    }
-    dessiner();
-  }
-
   // Same sentence again, after a short pause, in the same conversation (Google overloaded).
   var SURCHARGE = /\b503\b|UNAVAILABLE|high demand|overloaded|problem getting a response/i, dernier = '', occupe = 0;
   function reessayer(texte, essai) {
-    var avant = tour, n = ++tour; secoursTour = secoursTour === avant ? n : 0;
+    var n = ++tour;
     etat = 'reflexion'; statut((C.voix.nom || 'Lexie') + ' est occupée, je réessaie…');
     window.setTimeout(function () {
       if (n !== tour) { return; }
-      var o = { type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: secoursTour ? C.voix.pipelineSecours : C.voix.pipeline, input: { text: texte } };
+      var o = { type: 'assist_pipeline/run', start_stage: 'intent', end_stage: 'intent', pipeline: C.voix.pipeline, input: { text: texte } };
       if (conversation) { o.conversation_id = conversation; }
       patience(n);
       if (!HA.executer(o, function (r, msg) { if (n === tour && msg && !msg.success) { erreur(n, 'refus'); } }, function (ev) { evenement(n, ev); })) {
@@ -281,18 +263,12 @@ window.Voix = (function () {
   // A slow answer: say so instead of leaving "Je réfléchis…" alone on screen.
   function patience(n) {
     window.clearTimeout(lent);
-    // No transcription after 6 s, or no answer after 8 s: plan B once (when local.js names it).
-    var plusTot = texteTour !== n;
     lent = window.setTimeout(function () {
       if (n !== tour || etat !== 'reflexion') { return; }
-      if (C.voix.pipelineSecours && secoursTour !== n) {
-        if (texteTour === n && dernier) { versSecours(n, true); return; }
-        if (texteTour !== n && phrase.length > 3) { versSecours(n, false); return; }
-      }
       statut('Ça prend plus de temps que d\'habitude…');
       // Gemini sometimes hangs for minutes when it is overloaded: give up after 20 s in all.
       lent = window.setTimeout(function () { if (n === tour && etat === 'reflexion') { erreur(n, 'trop-lent'); } }, 12000);
-    }, plusTot ? 6000 : 8000);
+    }, 8000);
   }
 
   function erreur(n, code) {
@@ -339,15 +315,31 @@ window.Voix = (function () {
       .replace(/(\d),(\d)/g, '$1 virgule $2').replace(/\b0(\d) heure/g, '$1 heure')
       .replace(/\b1 heures\b/g, '1 heure').replace(/\b1 degrés\b/g, '1 degré');
   }
-  function parler(texte, n) {
-    var v = C.voix, id = 'media-source://tts/' + (v.tts || 'tts.google_ai_tts') + '?message=' + encodeURIComponent(aDire(texte)) +
-      '&language=' + encodeURIComponent(v.langue || 'fr-FR') + (v.voix ? '&voice=' + encodeURIComponent(v.voix) : '');
-    etat = 'parle';
+  // The answer is spoken in pieces (0.74.0): each complete sentence is turned into sound as soon as it arrives, and
+  // the pieces play one after the other. The next piece is prepared while the current one plays.
+  var aParler = [], finTexte = false, ditJusqua = 0, joue = false;
+  function direMorceau(texte, n) {
+    var v = C.voix, m = { url: null, pret: false }, id = 'media-source://tts/' + (v.tts || 'tts.google_ai_tts') + '?message=' +
+      encodeURIComponent(aDire(texte.trim())) + '&language=' + encodeURIComponent(v.langue || 'fr-FR') +
+      (v.voix ? '&voice=' + encodeURIComponent(v.voix) : '');
+    m.longueur = texte.length;
+    aParler.push(m); etat = 'parle';
     if (!HA.demander({ type: 'media_source/resolve_media', media_content_id: id }, function (r) {
-      if (n !== tour) { return; }
-      if (r && r.url) { jouer(/^https?:/.test(r.url) ? r.url : base() + r.url, n); } else { finTour(n); }
-    })) { finTour(n); }
+      m.pret = true;
+      if (r && r.url) { m.url = /^https?:/.test(r.url) ? r.url : base() + r.url; }
+      if (n === tour && !joue) { morceauSuivant(n); }
+    })) { m.pret = true; if (!joue) { morceauSuivant(n); } }
   }
+  function morceauSuivant(n) {
+    if (n !== tour) { return; }
+    if (!aParler.length) { joue = false; if (finTexte) { finTour(n); } return; }
+    if (!aParler[0].pret) { joue = false; return; }
+    var m = aParler.shift();
+    if (!m.url) { morceauSuivant(n); return; }
+    joue = true; etat = 'parle'; finMorceau = m.longueur;
+    jouer(m.url, n);
+  }
+  var finMorceau = 0;
 
   // The answer comes from Home Assistant in plain http, in pieces without a length: the HTTPS page cannot play it
   // (mixed content) and the Android player of Fully Kiosk does not read it. The tablet server relays the whole file
@@ -359,7 +351,7 @@ window.Voix = (function () {
     arreterSon();
     if (!m) { jouerFully(url, n); return; }
     son = new window.Audio('/tts?f=' + encodeURIComponent(m[1]));
-    son.onended = function () { son = null; if (n === tour) { finTour(n); } };
+    son.onended = function () { son = null; if (n === tour) { morceauSuivant(n); } };
     son.onerror = function () { son = null; if (n === tour) { jouerFully(url, n); } };
     son.play().catch(function () { if (son && n === tour) { son.onended = son.onerror = null; son = null; jouerFully(url, n); } });
   }
@@ -367,11 +359,11 @@ window.Voix = (function () {
     if (window.fully && typeof window.fully.playSound === 'function') {
       try {
         window.fully.playSound(url, false);
-        finVoix = window.setTimeout(function () { finVoix = null; if (n === tour) { finTour(n); } }, 1500 + Math.max(1500, dit.length * 85));
+        finVoix = window.setTimeout(function () { finVoix = null; if (n === tour) { morceauSuivant(n); } }, 1500 + Math.max(1500, finMorceau * 85));
         return;
       } catch (e) { /* nothing more to try */ }
     }
-    finTour(n);
+    morceauSuivant(n);
   }
   function arreterSon() {
     if (finVoix) { window.clearTimeout(finVoix); finVoix = null; try { window.fully.stopSound(); } catch (e) { /* nothing */ } }
