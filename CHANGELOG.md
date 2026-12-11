@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-11: 0.75.0. Heating page: the Palier de chauffe switch takes two taps (Activer ? or Désactiver ?, 5 seconds to confirm)
 - 2026-12-10: 0.74.0. Voice: the page plan B is removed (Home Assistant now fails over by itself), and the answer is spoken sentence by sentence as it arrives
 - 2026-12-10: 0.73.0. Clock turns exactly on the minute; dead CSS removed; palette colours through CSS variables; browser smoke test (headless Chromium, fake Home Assistant) in bin/test.sh; assistant name taken from local.js; changelog in English.
 - 2026-12-08: 0.72.0. Voice plan B: when Google is slow or overloaded, the sentence goes once to a backup pipeline (voix.pipelineSecours in local.js).

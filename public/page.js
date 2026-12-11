@@ -562,7 +562,7 @@ window.Pages = (function () {
     document.body.classList.toggle('en-ciel', !!o.ciel);
     // Lights and Heating seen from above: the plan replaces the tile grid.
     if (plan) { el('p-grille').className = 'p-plan'; Plan.monter(el('p-grille'), o); }
-    aConfirmer = null; radarPlein = false; modeVise = null; alarmeVise = null; pop = null; popVise = false; vedetteChoisie = false; vedette = null;
+    aConfirmer = null; radarPlein = false; modeVise = null; biVise = null; alarmeVise = null; pop = null; popVise = false; vedetteChoisie = false; vedette = null;
     // Bottom bar (Heating): placed under the plan.
     if (o.barre) {
       h = '<div class="bg">';
@@ -604,6 +604,8 @@ window.Pages = (function () {
 
   // Numbers at the top and bottom bar of the Heating page.
   var modeVise = null, minuterieMode = null, inutile = false;
+  // A bar switch marked 'confirmer' takes two taps, on and off alike (the first targets, the second confirms, within 5 seconds).
+  var biVise = null, minuterieBi = null;
   var MODES_CHAUFFAGE = { Home: 'Maison', Sleep: 'Nuit', Away: 'Absent', Vacance: 'Vacances', Off: 'Arrêt' };
   function majBarre(o) {
     var i, u, e, v, c, h, opts, unite, t;
@@ -626,7 +628,8 @@ window.Pages = (function () {
         opts.forEach(function (x) { var nom = propre(MODES_CHAUFFAGE[x] || x); h += '<button type="button" class="bo' + (e.state === x ? ' on' : '') + (modeVise === x ? ' conf' : '') + '" data-bm="' + propre(x) + '">' + (modeVise === x ? 'Confirmer ' + nom + ' ?' : nom) + '</button>'; });
         c = el('p-bm'); if (c.getAttribute('data-h') !== h) { c.setAttribute('data-h', h); c.innerHTML = h; }
       } else if (u[0] === 'i') {
-        c = el('p-barre').querySelector('[data-bi="' + i + '"]'); t = 'bo' + (e && e.state === 'on' ? ' allume' : ''); if (c.className !== t) { c.className = t; }
+        c = el('p-barre').querySelector('[data-bi="' + i + '"]'); t = 'bo' + (e && e.state === 'on' ? ' allume' : '') + (biVise === i ? ' conf' : ''); if (c.className !== t) { c.className = t; }
+        t = biVise === i ? (e && e.state === 'on' ? 'Désactiver ?' : 'Activer ?') : u[1]; if (c.firstChild.nodeValue !== t) { c.firstChild.nodeValue = t; }
       } else if (u[0] === 'c') {
         c = el('p-barre').querySelector('[data-bc="' + i + '"]'); t = e ? valeur(e) : ''; if (c.textContent !== t) { c.textContent = t; }
       }
@@ -928,7 +931,7 @@ window.Pages = (function () {
     });
     page.addEventListener('pointercancel', function () { doigt = null; });
     page.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-onglet]'), o, t, u, id, e, c;
+      var b = ev.target.closest('[data-onglet]'), o, t, u, id, e, c, n;
       rester();
       if (pop) {
         // The popup: a tap outside or on Close closes it; the rest acts right away, except starting, which takes two taps.
@@ -1010,7 +1013,7 @@ window.Pages = (function () {
       o = ev.target.closest('[data-bm]');
       if (o) {
         u = DEF[ouverte].onglets[onglet].barre.filter(function (x) { return x[0] === 'mode'; })[0]; e = HA.etat(u[2]); t = o.getAttribute('data-bm');
-        window.clearTimeout(minuterieMode);
+        window.clearTimeout(minuterieMode); biVise = null; window.clearTimeout(minuterieBi);
         if (modeVise === t) { HA.appeler('input_select', 'select_option', u[2], { option: t }); modeVise = null; }
         else if (e && e.state === t) { modeVise = null; }
         else { modeVise = t; minuterieMode = window.setTimeout(function () { modeVise = null; maj(); }, 5000); }
@@ -1018,7 +1021,12 @@ window.Pages = (function () {
       }
       if (modeVise) { modeVise = null; window.clearTimeout(minuterieMode); maj(); }
       o = ev.target.closest('[data-bi]');
-      if (o) { u = DEF[ouverte].onglets[onglet].barre[+o.getAttribute('data-bi')]; HA.appeler('input_boolean', 'toggle', u[2]); return; }
+      if (o) {
+        n = +o.getAttribute('data-bi'); u = DEF[ouverte].onglets[onglet].barre[n]; window.clearTimeout(minuterieBi);
+        if (u[3] === 'confirmer' && biVise !== n) { biVise = n; minuterieBi = window.setTimeout(function () { biVise = null; maj(); }, 5000); maj(); return; }
+        biVise = null; HA.appeler('input_boolean', 'toggle', u[2]); maj(); return;
+      }
+      if (biVise !== null) { biVise = null; window.clearTimeout(minuterieBi); maj(); }
       if (b) { onglet = +b.getAttribute('data-onglet'); construire(); return; }
       // Weather page radar: a tap opens it large, another closes it.
       o = ev.target.closest('.tu.radar');

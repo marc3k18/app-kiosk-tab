@@ -114,7 +114,7 @@
         chiffres: [['Chauffage', 'sensor.tp_energy_power_total_chauffage', 'chaud'], ['Hilo, total', 'sensor.meter00_power'], ['Maison', 'sensor.aq_ts_aire_commune_temperature'], ['Dehors', 'sensor.maison_temperature']],
         barre: [['mode', 'Mode', 'input_select.is_climate_mode'],
           ['g', 'Horaire'], ['i', 'Manuel', 'input_boolean.ib_climate_pause_horaire'], ['i', 'Congé', window.TABLETTE.entites.conge],
-          ['g', 'Hilo'], ['i', 'Palier de chauffe', 'input_boolean.ib_climate_hilo_heating_stage'], ['c', '', 'sensor.tp_climate_hilo_heating_stage']],
+          ['g', 'Hilo'], ['i', 'Palier de chauffe', 'input_boolean.ib_climate_hilo_heating_stage', 'confirmer'], ['c', '', 'sensor.tp_climate_hilo_heating_stage']],
         // [room key in plan-heating.js, name on the card, thermostat].
         chauffage: { interrupteur: 'input_boolean.automatisation_climate', pompe: 'climate.aq_t_thermopompe', pompeHumidite: 'sensor.aq_t_thermopompe_humidity',
           pieces: [['ch', 'Chambre', 'climate.z2m_t_chambre_principale'], ['sdb', 'Salle de bain', 'climate.z2m_t_salle_de_bain'], ['bur', 'Bureau', 'climate.z2m_t_bureau'],

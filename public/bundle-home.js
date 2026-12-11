@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.74.0',
+    version: '0.75.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -262,7 +262,7 @@
         chiffres: [['Chauffage', 'sensor.tp_energy_power_total_chauffage', 'chaud'], ['Hilo, total', 'sensor.meter00_power'], ['Maison', 'sensor.aq_ts_aire_commune_temperature'], ['Dehors', 'sensor.maison_temperature']],
         barre: [['mode', 'Mode', 'input_select.is_climate_mode'],
           ['g', 'Horaire'], ['i', 'Manuel', 'input_boolean.ib_climate_pause_horaire'], ['i', 'Congé', window.TABLETTE.entites.conge],
-          ['g', 'Hilo'], ['i', 'Palier de chauffe', 'input_boolean.ib_climate_hilo_heating_stage'], ['c', '', 'sensor.tp_climate_hilo_heating_stage']],
+          ['g', 'Hilo'], ['i', 'Palier de chauffe', 'input_boolean.ib_climate_hilo_heating_stage', 'confirmer'], ['c', '', 'sensor.tp_climate_hilo_heating_stage']],
         // [room key in plan-heating.js, name on the card, thermostat].
         chauffage: { interrupteur: 'input_boolean.automatisation_climate', pompe: 'climate.aq_t_thermopompe', pompeHumidite: 'sensor.aq_t_thermopompe_humidity',
           pieces: [['ch', 'Chambre', 'climate.z2m_t_chambre_principale'], ['sdb', 'Salle de bain', 'climate.z2m_t_salle_de_bain'], ['bur', 'Bureau', 'climate.z2m_t_bureau'],
@@ -3276,7 +3276,7 @@ window.Pages = (function () {
     document.body.classList.toggle('en-ciel', !!o.ciel);
     // Lights and Heating seen from above: the plan replaces the tile grid.
     if (plan) { el('p-grille').className = 'p-plan'; Plan.monter(el('p-grille'), o); }
-    aConfirmer = null; radarPlein = false; modeVise = null; alarmeVise = null; pop = null; popVise = false; vedetteChoisie = false; vedette = null;
+    aConfirmer = null; radarPlein = false; modeVise = null; biVise = null; alarmeVise = null; pop = null; popVise = false; vedetteChoisie = false; vedette = null;
     // Bottom bar (Heating): placed under the plan.
     if (o.barre) {
       h = '<div class="bg">';
@@ -3318,6 +3318,8 @@ window.Pages = (function () {
 
   // Numbers at the top and bottom bar of the Heating page.
   var modeVise = null, minuterieMode = null, inutile = false;
+  // A bar switch marked 'confirmer' takes two taps, on and off alike (the first targets, the second confirms, within 5 seconds).
+  var biVise = null, minuterieBi = null;
   var MODES_CHAUFFAGE = { Home: 'Maison', Sleep: 'Nuit', Away: 'Absent', Vacance: 'Vacances', Off: 'Arrêt' };
   function majBarre(o) {
     var i, u, e, v, c, h, opts, unite, t;
@@ -3340,7 +3342,8 @@ window.Pages = (function () {
         opts.forEach(function (x) { var nom = propre(MODES_CHAUFFAGE[x] || x); h += '<button type="button" class="bo' + (e.state === x ? ' on' : '') + (modeVise === x ? ' conf' : '') + '" data-bm="' + propre(x) + '">' + (modeVise === x ? 'Confirmer ' + nom + ' ?' : nom) + '</button>'; });
         c = el('p-bm'); if (c.getAttribute('data-h') !== h) { c.setAttribute('data-h', h); c.innerHTML = h; }
       } else if (u[0] === 'i') {
-        c = el('p-barre').querySelector('[data-bi="' + i + '"]'); t = 'bo' + (e && e.state === 'on' ? ' allume' : ''); if (c.className !== t) { c.className = t; }
+        c = el('p-barre').querySelector('[data-bi="' + i + '"]'); t = 'bo' + (e && e.state === 'on' ? ' allume' : '') + (biVise === i ? ' conf' : ''); if (c.className !== t) { c.className = t; }
+        t = biVise === i ? (e && e.state === 'on' ? 'Désactiver ?' : 'Activer ?') : u[1]; if (c.firstChild.nodeValue !== t) { c.firstChild.nodeValue = t; }
       } else if (u[0] === 'c') {
         c = el('p-barre').querySelector('[data-bc="' + i + '"]'); t = e ? valeur(e) : ''; if (c.textContent !== t) { c.textContent = t; }
       }
@@ -3642,7 +3645,7 @@ window.Pages = (function () {
     });
     page.addEventListener('pointercancel', function () { doigt = null; });
     page.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-onglet]'), o, t, u, id, e, c;
+      var b = ev.target.closest('[data-onglet]'), o, t, u, id, e, c, n;
       rester();
       if (pop) {
         // The popup: a tap outside or on Close closes it; the rest acts right away, except starting, which takes two taps.
@@ -3724,7 +3727,7 @@ window.Pages = (function () {
       o = ev.target.closest('[data-bm]');
       if (o) {
         u = DEF[ouverte].onglets[onglet].barre.filter(function (x) { return x[0] === 'mode'; })[0]; e = HA.etat(u[2]); t = o.getAttribute('data-bm');
-        window.clearTimeout(minuterieMode);
+        window.clearTimeout(minuterieMode); biVise = null; window.clearTimeout(minuterieBi);
         if (modeVise === t) { HA.appeler('input_select', 'select_option', u[2], { option: t }); modeVise = null; }
         else if (e && e.state === t) { modeVise = null; }
         else { modeVise = t; minuterieMode = window.setTimeout(function () { modeVise = null; maj(); }, 5000); }
@@ -3732,7 +3735,12 @@ window.Pages = (function () {
       }
       if (modeVise) { modeVise = null; window.clearTimeout(minuterieMode); maj(); }
       o = ev.target.closest('[data-bi]');
-      if (o) { u = DEF[ouverte].onglets[onglet].barre[+o.getAttribute('data-bi')]; HA.appeler('input_boolean', 'toggle', u[2]); return; }
+      if (o) {
+        n = +o.getAttribute('data-bi'); u = DEF[ouverte].onglets[onglet].barre[n]; window.clearTimeout(minuterieBi);
+        if (u[3] === 'confirmer' && biVise !== n) { biVise = n; minuterieBi = window.setTimeout(function () { biVise = null; maj(); }, 5000); maj(); return; }
+        biVise = null; HA.appeler('input_boolean', 'toggle', u[2]); maj(); return;
+      }
+      if (biVise !== null) { biVise = null; window.clearTimeout(minuterieBi); maj(); }
       if (b) { onglet = +b.getAttribute('data-onglet'); construire(); return; }
       // Weather page radar: a tap opens it large, another closes it.
       o = ev.target.closest('.tu.radar');
