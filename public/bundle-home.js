@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.75.0',
+    version: '0.75.1',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4299,6 +4299,7 @@ window.Voix = (function () {
   var FIN_CALME = (C.voix && C.voix.calme) || 1600, SANS_VOIX = 6000, MAX_PHRASE = 15000;
   var attenteDepuis = 0, ecouteDepuis = 0, voixVue = false, calme = 0, dernierRms = 0, presque = 0;
   var journal = [];
+  var pretLien = 0, pretDemande = 0;
 
   function actif() { return !!(C.voix && C.voix.pipeline); }
   function veutEveil() { return actif() && HA.valeur(C.entites.ecouteEveil) === 'on'; }
@@ -4672,6 +4673,16 @@ window.Voix = (function () {
     fermerFenetre(); dessiner();
   }
 
+  // Home Assistant holds its own start-up until a running wake word run ends (five minutes at most). So the wake word
+  // only starts once Home Assistant says it is fully started: asked once per link, then every 2 seconds until it is.
+  function haPret(l) {
+    if (pretLien === l) { return true; }
+    if (Date.now() - pretDemande < 1900) { return false; }
+    pretDemande = Date.now();
+    HA.demander({ type: 'get_config' }, function (r) { if (r && r.state === 'RUNNING' && HA.lien() === l) { pretLien = l; } });
+    return false;
+  }
+
   // Every 2 seconds: start or stop listening for the wake word, follow a lost link.
   function verifier() {
     var l = HA.lien();
@@ -4680,7 +4691,7 @@ window.Voix = (function () {
     if (!actif()) { return; }
     if (etat === 'eveil' && !veutEveil()) { tour++; finSon(); etat = 'repos'; }
     if (etat === 'repos' && !fenetre && !veutEveil() && micro) { fermerMicro(); }
-    if (etat === 'repos' && !fenetre && veutEveil() && l) {
+    if (etat === 'repos' && !fenetre && veutEveil() && l && haPret(l)) {
       ouvrirMicro().then(function () { if (etat === 'repos' && !fenetre && veutEveil()) { lancer('wake_word'); } }, function () { /* tried again in 2 seconds */ });
     }
     dessiner();

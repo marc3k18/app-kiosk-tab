@@ -21,6 +21,7 @@ window.Voix = (function () {
   var FIN_CALME = (C.voix && C.voix.calme) || 1600, SANS_VOIX = 6000, MAX_PHRASE = 15000;
   var attenteDepuis = 0, ecouteDepuis = 0, voixVue = false, calme = 0, dernierRms = 0, presque = 0;
   var journal = [];
+  var pretLien = 0, pretDemande = 0;
 
   function actif() { return !!(C.voix && C.voix.pipeline); }
   function veutEveil() { return actif() && HA.valeur(C.entites.ecouteEveil) === 'on'; }
@@ -394,6 +395,16 @@ window.Voix = (function () {
     fermerFenetre(); dessiner();
   }
 
+  // Home Assistant holds its own start-up until a running wake word run ends (five minutes at most). So the wake word
+  // only starts once Home Assistant says it is fully started: asked once per link, then every 2 seconds until it is.
+  function haPret(l) {
+    if (pretLien === l) { return true; }
+    if (Date.now() - pretDemande < 1900) { return false; }
+    pretDemande = Date.now();
+    HA.demander({ type: 'get_config' }, function (r) { if (r && r.state === 'RUNNING' && HA.lien() === l) { pretLien = l; } });
+    return false;
+  }
+
   // Every 2 seconds: start or stop listening for the wake word, follow a lost link.
   function verifier() {
     var l = HA.lien();
@@ -402,7 +413,7 @@ window.Voix = (function () {
     if (!actif()) { return; }
     if (etat === 'eveil' && !veutEveil()) { tour++; finSon(); etat = 'repos'; }
     if (etat === 'repos' && !fenetre && !veutEveil() && micro) { fermerMicro(); }
-    if (etat === 'repos' && !fenetre && veutEveil() && l) {
+    if (etat === 'repos' && !fenetre && veutEveil() && l && haPret(l)) {
       ouvrirMicro().then(function () { if (etat === 'repos' && !fenetre && veutEveil()) { lancer('wake_word'); } }, function () { /* tried again in 2 seconds */ });
     }
     dessiner();
