@@ -280,7 +280,7 @@ window.Voix = (function () {
     if (code === 'stt-no-text-recognized' && local && phrase.length > 3) { versGoogle(); return; }
     // Google sometimes gives back no text for a real sentence: while the window is open, ask once more
     // (twice in a row at most) instead of ending the conversation.
-    if ((code === 'stt-no-text-recognized' || code === 'stt-stream-failed') && fenetre && rates < 2 && relances < 12) {
+    if ((code === 'stt-no-text-recognized' || code === 'stt-stream-failed') && fenetre && rates < 2) {
       rates++; relances++; suite = false;
       bip(); attendreVoix(8000);
       statut("Je n'ai pas bien compris. Peux-tu répéter?");
@@ -371,13 +371,14 @@ window.Voix = (function () {
     if (son) { son.onended = son.onerror = null; try { son.pause(); } catch (e) { /* nothing */ } son = null; } }
 
   // After the answer, the conversation goes on without the wake word: once the spoken answer is over (and a short
-  // pause, so the end of the voice in the room is not heard as a new sentence), the tablet listens again for 8 seconds.
+  // pause, so the end of the voice in the room is not heard as a new sentence), the tablet listens again for 8 seconds,
+  // with no limit on the number of turns (0.76.1).
   // No voice: the window closes and listening for the wake word starts again.
   function finTour(n) {
     if (n !== tour) { return; }
     window.clearTimeout(lent); enCours = null;
     if (reponduTour !== n) { statut("Pas de réponse cette fois. Réessaie."); }
-    if (fenetre && reponduTour === n && relances < 12) {
+    if (fenetre && reponduTour === n) {
       suite = false; relances++; rates = 0; statut('');
       window.setTimeout(function () { if (n === tour && fenetre) { bip(); attendreVoix(8000); } }, 500);
       return;

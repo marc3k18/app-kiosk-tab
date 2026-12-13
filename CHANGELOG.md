@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-12: 0.76.1. Voice: no more limit of 12 turns in a conversation; it only ends after 8 seconds of silence.
 - 2026-12-12: 0.76.0. The driveway car detection is removed: one car is always drawn (home, screensaver, lights and heating plans).
 - 2026-12-12: 0.75.1. Voice: the wake word waits until Home Assistant is fully started, so the tablet no longer holds its start-up for five minutes.
 - 2026-12-11: 0.75.0. Heating page: the Palier de chauffe switch takes two taps (Activer ? or Désactiver ?, 5 seconds to confirm)
