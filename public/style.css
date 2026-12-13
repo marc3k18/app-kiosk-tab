@@ -1288,8 +1288,6 @@ body.en-ciel .v-etoile-sapin { display: none; }
 .pl-sapin-neige, .pl-sur-neige { display: none; }
 .pl-blanc .pl-sapin-neige, .pl-blanc .pl-sur-neige { display: inline; }
 /* Driveway cars: 0, 1 (bottom) or 2 (top and bottom), according to Home Assistant. */
-.pl-auto { display: none; }
-.pl-autos-1 #pl-auto-bas, .pl-autos-2 #pl-auto-bas, .pl-autos-2 #pl-auto-haut { display: inline; }
 
 /* ===== Heating page 0.64.0: the Lights page plan, without the lights (plan-heating.js) ===== */
 /* Light strokes of the static drawing (patio string lights, bedroom and outdoor Ambiance) are not on the Heating page. */

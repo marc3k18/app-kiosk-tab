@@ -10,14 +10,12 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.75.1',
+    version: '0.76.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
     entites: over({
       meteo: 'weather.maison',
-      // Number of cars in the driveway (Frigate): 0, 1 or 2 cars are drawn (home, screensaver, lights floor plan).
-      autos: 'sensor.entree_auto_car_count',
       soleil: 'sun.sun',
       // Date and season of the scenery (scenery.js): taken from Home Assistant, not from the tablet clock.
       date: 'sensor.date', saison: 'sensor.season',

@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-12: 0.76.0. The driveway car detection is removed: one car is always drawn (home, screensaver, lights and heating plans).
 - 2026-12-12: 0.75.1. Voice: the wake word waits until Home Assistant is fully started, so the tablet no longer holds its start-up for five minutes.
 - 2026-12-11: 0.75.0. Heating page: the Palier de chauffe switch takes two taps (Activer ? or Désactiver ?, 5 seconds to confirm)
 - 2026-12-10: 0.74.0. Voice: the page plan B is removed (Home Assistant now fails over by itself), and the answer is spoken sentence by sentence as it arrives

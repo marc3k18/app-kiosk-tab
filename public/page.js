@@ -150,7 +150,6 @@ window.Pages = (function () {
         (o.plan || []).forEach(function (u) { t.push(u[3]); });
         Object.keys(o.ampoules || {}).forEach(function (k) { o.ampoules[k].forEach(function (l) { l.forEach(function (x) { t.push(x); }); }); });
         Object.keys(o.morceaux || {}).forEach(function (k) { o.morceaux[k].forEach(function (x) { t.push(x); }); });
-        if (o.autos) { t.push(o.autos); }
         (o.haies || []).forEach(function (h) { t.push(h); });
         if (o.chauffage) { t.push(o.chauffage.interrupteur, o.chauffage.pompe, o.chauffage.pompeHumidite); o.chauffage.pieces.forEach(function (p) { t.push(p[2]); }); }
         (o.autres || []).forEach(function (u) { t.push(u[2]); });

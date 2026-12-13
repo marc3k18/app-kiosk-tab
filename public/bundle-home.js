@@ -13,14 +13,12 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.75.1',
+    version: '0.76.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
     entites: over({
       meteo: 'weather.maison',
-      // Number of cars in the driveway (Frigate): 0, 1 or 2 cars are drawn (home, screensaver, lights floor plan).
-      autos: 'sensor.entree_auto_car_count',
       soleil: 'sun.sun',
       // Date and season of the scenery (scenery.js): taken from Home Assistant, not from the tablet clock.
       date: 'sensor.date', saison: 'sensor.season',
@@ -192,8 +190,7 @@
     ] }
   };
 
-  // Outdoors of the plan, the same for Lights and Heating: number of cars (Frigate) and Christmas lights in the fir hedges (main entity only).
-  var AUTOS = 'sensor.entree_auto_car_count';
+  // Outdoors of the plan, the same for Lights and Heating: Christmas lights in the fir hedges (main entity only).
   var HAIES = ['light.gv_led_haie_01_2', 'light.gv_led_haie_02'];
 
   window.TABLETTE.pages = {
@@ -204,8 +201,6 @@
       { nom: 'Maison', sorte: 'plan', compte: 'sensor.tp_dash_nb_lumieres_maison',
         // Ceiling fixture bulbs: display only (each dot takes the colour and brightness of its bulb).
         // One list per fixture, in drawing order: 01 on the left (horizontal rails) or at the top (vertical rails), round plate: 01 at the top then clockwise.
-        // Number of cars in the driveway (Frigate): 0, 1 or 2 cars drawn on the plan.
-        autos: AUTOS,
         // Christmas lights in the plan's fir hedges: display only, in Christmas mode. The main entity of each hedge, without the segments.
         haies: HAIES,
         // Pieces (0.68.0): a fixture drawn in several pieces, each takes the colour and brightness of its own light.
@@ -258,7 +253,7 @@
     // Summer (Automatisation - Climate off): only the heat pump, in the middle, with all its settings.
     // At the top, the numbers; at the bottom, the usual bar: mode (two taps), schedule and Hilo.
     'Chauffage': { onglets: [
-      { nom: 'Thermostats', sorte: 'plan', autos: AUTOS, haies: HAIES,
+      { nom: 'Thermostats', sorte: 'plan', haies: HAIES,
         chiffres: [['Chauffage', 'sensor.tp_energy_power_total_chauffage', 'chaud'], ['Hilo, total', 'sensor.meter00_power'], ['Maison', 'sensor.aq_ts_aire_commune_temperature'], ['Dehors', 'sensor.maison_temperature']],
         barre: [['mode', 'Mode', 'input_select.is_climate_mode'],
           ['g', 'Horaire'], ['i', 'Manuel', 'input_boolean.ib_climate_pause_horaire'], ['i', 'Congé', window.TABLETTE.entites.conge],
@@ -800,25 +795,14 @@ window.Scene = (function () {
       '<rect x="40" y="140" width="94" height="6" fill="#222950"/><rect x="40" y="126" width="5" height="5" rx="1" fill="#FFE7A8"/><rect x="130" y="126" width="4" height="5" rx="1" fill="#FF5B5B"/>' +
       '<circle cx="60" cy="146" r="9" fill="#0A0E28"/><circle cx="60" cy="146" r="4" fill="#5C69A6"/><circle cx="114" cy="146" r="9" fill="#0A0E28"/><circle cx="114" cy="146" r="4" fill="#5C69A6"/>';
   }
-  // How many cars in the driveway (0, 1, or 2 and more).
-  var nbAutos = -1;
-  function autos(n) {
-    var a, b;
-    n = isNaN(n) || n < 0 ? 0 : Math.min(n, 2);
-    if (n === nbAutos || !racine) { return; }
-    a = racine.querySelector('#auto1'); b = racine.querySelector('#auto2');
-    if (!a || !b) { return; }
-    nbAutos = n; a.style.display = n >= 1 ? '' : 'none'; b.style.display = n >= 2 ? '' : 'none';
-  }
   function stationnement() {
     // The asphalt starts at the foot of the gable and comes towards us, with a small snowbank on each side.
     var o = '<polygon points="598,147 713,123 776,151 661,175" fill="#2B3156"/>' +
       '<path class="hiver" d="M713 123 L776 151" stroke="#F4F7FE" stroke-width="5" stroke-linecap="round" opacity=".7"/><path class="hiver" d="M598 147 L661 175 L776 151" fill="none" stroke="#F4F7FE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>';
     // Light from the kids' room window on the asphalt (lit with lueur9, see lumiere).
     o += '<g class="lueur" id="lueur9-sol"><polygon points="636,104 678,95 744,140 650,164" fill="url(#spill)" filter="url(#b8)" opacity=".8"/></g>';
-    // The cars, side view, facing the driveway window: 0, 1 or 2 according to Home Assistant (Scene.autos).
-    // The second one is parked right behind the first.
-    o += '<g id="auto2" transform="translate(586,-6)">' + auto() + '</g><g id="auto1" transform="translate(610,8)">' + auto() + '</g>';
+    // The car, side view, facing the driveway window: always drawn (no detection).
+    o += '<g id="auto1" transform="translate(610,8)">' + auto() + '</g>';
     // Kids' room: its name under the gable, on the same line as Driveway (a bit lower than the other names,
     // so it does not fall on the asphalt, where it was hard to read on the snow). Driveway label pushed towards the car.
     o += etiquette(9, 616, noms[9] || '', 192);
@@ -933,7 +917,7 @@ window.Scene = (function () {
 
   // Percentage of a group (the driveway): a single text for two lamps.
   function pourcentGroupe(i, pct) { var p = racine && racine.querySelector('#pctlum' + i), t = pct > 0 ? pct + ' %' : ''; if (p && p.textContent !== t) { p.textContent = t; } }
-  return { MIROIR: MIROIR, mx: mx, WX: WX, ZONES: ZONES, LANTERNES: LANTERNES, auto: auto, autos: autos, construire: construire, ciel: ciel, lumiere: lumiere, noel: noel, tombe: tombe, pourcentGroupe: pourcentGroupe, hasard: hasard, entre: entre, choix: choix };
+  return { MIROIR: MIROIR, mx: mx, WX: WX, ZONES: ZONES, LANTERNES: LANTERNES, auto: auto, construire: construire, ciel: ciel, lumiere: lumiere, noel: noel, tombe: tombe, pourcentGroupe: pourcentGroupe, hasard: hasard, entre: entre, choix: choix };
 })();
 
 
@@ -1648,7 +1632,6 @@ window.Commun = (function () {
     // position on every Home Assistant update, while its rays stayed at the right height.
     if (k !== decor.cle) { decor.cle = k; Scene.ciel(moment(), m); if (window.Vivant) { window.Vivant.oublier(); } }
     Scene.noel(window.Vivant ? window.Vivant.dehors().noel : HA.valeur(C.entites.noel) === 'on');
-    if (Scene.autos) { Scene.autos(parseInt(HA.valeur(C.entites.autos), 10)); }
     for (i = 0; i < C.lumieres.length; i++) {
       e = HA.etat(C.lumieres[i].id); allumee = !!e && e.state === 'on';
       Scene.lumiere(i, allumee, allumee && e.attributes && typeof e.attributes.brightness === 'number' ? e.attributes.brightness / 255 : null, !!e && e.state === 'unavailable');
@@ -1966,7 +1949,7 @@ window.TABLETTE_PLAN = {
 
   // The shed and the tree on its left are 40 px lower than in the mockup.
   var boite = null, onglet = null, lum = {}, choisie = null, voulu = {}, glisse = null, minuterieGlisse = null, dernierEnvoi = 0;
-  var haies = [], cleAutos = '', sol = null, cleSol = '', cleTombe = '', voile = null, barreEl = null, noelEl = null, cleVoile = null, cleNoel = null, cleBarre = '', pieces = [], appui = null, appuiFait = false;
+  var haies = [], sol = null, cleSol = '', cleTombe = '', voile = null, barreEl = null, noelEl = null, cleVoile = null, cleNoel = null, cleBarre = '', pieces = [], appui = null, appuiFait = false;
 
   // ===== Pure functions, tested in tests/unit.js =====
   // Glow opacity from brightness (mockup: 0.3 to 0.62).
@@ -2341,20 +2324,11 @@ window.TABLETTE_PLAN = {
     if (v) { Array.prototype.forEach.call(v.querySelectorAll('.sur-plan'), function (x) { x.classList.remove('sur-plan'); }); v.style.removeProperty('--pl-dehors'); }
     cleTombe = '';
   }
-  // Cars in the driveway (0.62.0): the number Home Assistant gives (Frigate car count sensor).
-  // 0 or unavailable: none; 1: under the "Stationnement" label; 2 and more: one above and one below.
-  // Plan cars: exactly the home screen car (Scene.auto), nose towards the house (the driveway window).
-  // Car drawing: 94 x 60, centre (87, 125). One above the "Stationnement" label, one below.
+  // The car in the driveway: always drawn, under the "Stationnement" label (no detection).
+  // Exactly the home screen car (Scene.auto), nose towards the house (the driveway window). Drawing: 94 x 60, centre (87, 125).
   function autosPlan() {
     var a = window.Scene && window.Scene.auto ? window.Scene.auto().replace(/class="hiver"/g, 'class="pl-sur-neige"') : '';
-    return a ? '<g id="pl-auto-haut" class="pl-auto" transform="translate(162 385) scale(-1 1)">' + a + '</g><g id="pl-auto-bas" class="pl-auto" transform="translate(162 518) scale(-1 1)">' + a + '</g>' : '';
-  }
-  function majAutos() {
-    var e = onglet && onglet.autos ? HA.etat(onglet.autos) : null, n = e ? parseInt(e.state, 10) : 0, k;
-    n = isNaN(n) || n < 0 ? 0 : Math.min(n, 2); k = 'pl-autos-' + n;
-    if (k === cleAutos || !boite) { return; }
-    if (cleAutos) { boite.classList.remove(cleAutos); }
-    boite.classList.add(k); cleAutos = k;
+    return a ? '<g id="pl-auto" transform="translate(162 518) scale(-1 1)">' + a + '</g>' : '';
   }
   // Home screen Christmas mode (entites.noel), read in the same place for the hedges and the string lights.
   function noelOui() { return window.Vivant ? !!window.Vivant.dehors().noel : false; }
@@ -2424,7 +2398,6 @@ window.TABLETTE_PLAN = {
     pieces.forEach(function (p) { if (p[0].classList.contains('vive') !== !!vives[p[1]]) { p[0].classList.toggle('vive', !!vives[p[1]]); } });
     majVoile(allumees);
     majTombe();
-    majAutos();
     majHaies();
     majNoel();
     barre();
@@ -2502,7 +2475,7 @@ window.TABLETTE_PLAN = {
   }
 
   function monter(conteneur, tab) {
-    boite = conteneur; onglet = tab; choisie = null; voulu = {}; glisse = null; cleVoile = null; cleNoel = null; cleSol = ''; cleTombe = ''; cleAutos = ''; cleBarre = ''; appui = null; appuiFait = false;
+    boite = conteneur; onglet = tab; choisie = null; voulu = {}; glisse = null; cleVoile = null; cleNoel = null; cleSol = ''; cleTombe = ''; cleBarre = ''; appui = null; appuiFait = false;
     boite.innerHTML = '';
     // For performance measurements: ":sans-neige", ":sans-noel", ":sans-voile", ":sans-lueurs", ":sans-image" in the URL
     // remove a part of the drawing for the duration of a measurement. None of this in normal use.
@@ -2864,7 +2837,6 @@ window.Pages = (function () {
         (o.plan || []).forEach(function (u) { t.push(u[3]); });
         Object.keys(o.ampoules || {}).forEach(function (k) { o.ampoules[k].forEach(function (l) { l.forEach(function (x) { t.push(x); }); }); });
         Object.keys(o.morceaux || {}).forEach(function (k) { o.morceaux[k].forEach(function (x) { t.push(x); }); });
-        if (o.autos) { t.push(o.autos); }
         (o.haies || []).forEach(function (h) { t.push(h); });
         if (o.chauffage) { t.push(o.chauffage.interrupteur, o.chauffage.pompe, o.chauffage.pompeHumidite); o.chauffage.pieces.forEach(function (p) { t.push(p[2]); }); }
         (o.autres || []).forEach(function (u) { t.push(u[2]); });

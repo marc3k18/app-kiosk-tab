@@ -86,7 +86,7 @@
 
   // The shed and the tree on its left are 40 px lower than in the mockup.
   var boite = null, onglet = null, lum = {}, choisie = null, voulu = {}, glisse = null, minuterieGlisse = null, dernierEnvoi = 0;
-  var haies = [], cleAutos = '', sol = null, cleSol = '', cleTombe = '', voile = null, barreEl = null, noelEl = null, cleVoile = null, cleNoel = null, cleBarre = '', pieces = [], appui = null, appuiFait = false;
+  var haies = [], sol = null, cleSol = '', cleTombe = '', voile = null, barreEl = null, noelEl = null, cleVoile = null, cleNoel = null, cleBarre = '', pieces = [], appui = null, appuiFait = false;
 
   // ===== Pure functions, tested in tests/unit.js =====
   // Glow opacity from brightness (mockup: 0.3 to 0.62).
@@ -461,20 +461,11 @@
     if (v) { Array.prototype.forEach.call(v.querySelectorAll('.sur-plan'), function (x) { x.classList.remove('sur-plan'); }); v.style.removeProperty('--pl-dehors'); }
     cleTombe = '';
   }
-  // Cars in the driveway (0.62.0): the number Home Assistant gives (Frigate car count sensor).
-  // 0 or unavailable: none; 1: under the "Stationnement" label; 2 and more: one above and one below.
-  // Plan cars: exactly the home screen car (Scene.auto), nose towards the house (the driveway window).
-  // Car drawing: 94 x 60, centre (87, 125). One above the "Stationnement" label, one below.
+  // The car in the driveway: always drawn, under the "Stationnement" label (no detection).
+  // Exactly the home screen car (Scene.auto), nose towards the house (the driveway window). Drawing: 94 x 60, centre (87, 125).
   function autosPlan() {
     var a = window.Scene && window.Scene.auto ? window.Scene.auto().replace(/class="hiver"/g, 'class="pl-sur-neige"') : '';
-    return a ? '<g id="pl-auto-haut" class="pl-auto" transform="translate(162 385) scale(-1 1)">' + a + '</g><g id="pl-auto-bas" class="pl-auto" transform="translate(162 518) scale(-1 1)">' + a + '</g>' : '';
-  }
-  function majAutos() {
-    var e = onglet && onglet.autos ? HA.etat(onglet.autos) : null, n = e ? parseInt(e.state, 10) : 0, k;
-    n = isNaN(n) || n < 0 ? 0 : Math.min(n, 2); k = 'pl-autos-' + n;
-    if (k === cleAutos || !boite) { return; }
-    if (cleAutos) { boite.classList.remove(cleAutos); }
-    boite.classList.add(k); cleAutos = k;
+    return a ? '<g id="pl-auto" transform="translate(162 518) scale(-1 1)">' + a + '</g>' : '';
   }
   // Home screen Christmas mode (entites.noel), read in the same place for the hedges and the string lights.
   function noelOui() { return window.Vivant ? !!window.Vivant.dehors().noel : false; }
@@ -544,7 +535,6 @@
     pieces.forEach(function (p) { if (p[0].classList.contains('vive') !== !!vives[p[1]]) { p[0].classList.toggle('vive', !!vives[p[1]]); } });
     majVoile(allumees);
     majTombe();
-    majAutos();
     majHaies();
     majNoel();
     barre();
@@ -622,7 +612,7 @@
   }
 
   function monter(conteneur, tab) {
-    boite = conteneur; onglet = tab; choisie = null; voulu = {}; glisse = null; cleVoile = null; cleNoel = null; cleSol = ''; cleTombe = ''; cleAutos = ''; cleBarre = ''; appui = null; appuiFait = false;
+    boite = conteneur; onglet = tab; choisie = null; voulu = {}; glisse = null; cleVoile = null; cleNoel = null; cleSol = ''; cleTombe = ''; cleBarre = ''; appui = null; appuiFait = false;
     boite.innerHTML = '';
     // For performance measurements: ":sans-neige", ":sans-noel", ":sans-voile", ":sans-lueurs", ":sans-image" in the URL
     // remove a part of the drawing for the duration of a measurement. None of this in normal use.

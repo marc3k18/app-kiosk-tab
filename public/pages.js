@@ -44,8 +44,7 @@
     ] }
   };
 
-  // Outdoors of the plan, the same for Lights and Heating: number of cars (Frigate) and Christmas lights in the fir hedges (main entity only).
-  var AUTOS = 'sensor.entree_auto_car_count';
+  // Outdoors of the plan, the same for Lights and Heating: Christmas lights in the fir hedges (main entity only).
   var HAIES = ['light.gv_led_haie_01_2', 'light.gv_led_haie_02'];
 
   window.TABLETTE.pages = {
@@ -56,8 +55,6 @@
       { nom: 'Maison', sorte: 'plan', compte: 'sensor.tp_dash_nb_lumieres_maison',
         // Ceiling fixture bulbs: display only (each dot takes the colour and brightness of its bulb).
         // One list per fixture, in drawing order: 01 on the left (horizontal rails) or at the top (vertical rails), round plate: 01 at the top then clockwise.
-        // Number of cars in the driveway (Frigate): 0, 1 or 2 cars drawn on the plan.
-        autos: AUTOS,
         // Christmas lights in the plan's fir hedges: display only, in Christmas mode. The main entity of each hedge, without the segments.
         haies: HAIES,
         // Pieces (0.68.0): a fixture drawn in several pieces, each takes the colour and brightness of its own light.
@@ -110,7 +107,7 @@
     // Summer (Automatisation - Climate off): only the heat pump, in the middle, with all its settings.
     // At the top, the numbers; at the bottom, the usual bar: mode (two taps), schedule and Hilo.
     'Chauffage': { onglets: [
-      { nom: 'Thermostats', sorte: 'plan', autos: AUTOS, haies: HAIES,
+      { nom: 'Thermostats', sorte: 'plan', haies: HAIES,
         chiffres: [['Chauffage', 'sensor.tp_energy_power_total_chauffage', 'chaud'], ['Hilo, total', 'sensor.meter00_power'], ['Maison', 'sensor.aq_ts_aire_commune_temperature'], ['Dehors', 'sensor.maison_temperature']],
         barre: [['mode', 'Mode', 'input_select.is_climate_mode'],
           ['g', 'Horaire'], ['i', 'Manuel', 'input_boolean.ib_climate_pause_horaire'], ['i', 'Congé', window.TABLETTE.entites.conge],

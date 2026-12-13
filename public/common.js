@@ -104,7 +104,6 @@ window.Commun = (function () {
     // position on every Home Assistant update, while its rays stayed at the right height.
     if (k !== decor.cle) { decor.cle = k; Scene.ciel(moment(), m); if (window.Vivant) { window.Vivant.oublier(); } }
     Scene.noel(window.Vivant ? window.Vivant.dehors().noel : HA.valeur(C.entites.noel) === 'on');
-    if (Scene.autos) { Scene.autos(parseInt(HA.valeur(C.entites.autos), 10)); }
     for (i = 0; i < C.lumieres.length; i++) {
       e = HA.etat(C.lumieres[i].id); allumee = !!e && e.state === 'on';
       Scene.lumiere(i, allumee, allumee && e.attributes && typeof e.attributes.brightness === 'number' ? e.attributes.brightness / 255 : null, !!e && e.state === 'unavailable');

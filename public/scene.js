@@ -172,25 +172,14 @@ window.Scene = (function () {
       '<rect x="40" y="140" width="94" height="6" fill="#222950"/><rect x="40" y="126" width="5" height="5" rx="1" fill="#FFE7A8"/><rect x="130" y="126" width="4" height="5" rx="1" fill="#FF5B5B"/>' +
       '<circle cx="60" cy="146" r="9" fill="#0A0E28"/><circle cx="60" cy="146" r="4" fill="#5C69A6"/><circle cx="114" cy="146" r="9" fill="#0A0E28"/><circle cx="114" cy="146" r="4" fill="#5C69A6"/>';
   }
-  // How many cars in the driveway (0, 1, or 2 and more).
-  var nbAutos = -1;
-  function autos(n) {
-    var a, b;
-    n = isNaN(n) || n < 0 ? 0 : Math.min(n, 2);
-    if (n === nbAutos || !racine) { return; }
-    a = racine.querySelector('#auto1'); b = racine.querySelector('#auto2');
-    if (!a || !b) { return; }
-    nbAutos = n; a.style.display = n >= 1 ? '' : 'none'; b.style.display = n >= 2 ? '' : 'none';
-  }
   function stationnement() {
     // The asphalt starts at the foot of the gable and comes towards us, with a small snowbank on each side.
     var o = '<polygon points="598,147 713,123 776,151 661,175" fill="#2B3156"/>' +
       '<path class="hiver" d="M713 123 L776 151" stroke="#F4F7FE" stroke-width="5" stroke-linecap="round" opacity=".7"/><path class="hiver" d="M598 147 L661 175 L776 151" fill="none" stroke="#F4F7FE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>';
     // Light from the kids' room window on the asphalt (lit with lueur9, see lumiere).
     o += '<g class="lueur" id="lueur9-sol"><polygon points="636,104 678,95 744,140 650,164" fill="url(#spill)" filter="url(#b8)" opacity=".8"/></g>';
-    // The cars, side view, facing the driveway window: 0, 1 or 2 according to Home Assistant (Scene.autos).
-    // The second one is parked right behind the first.
-    o += '<g id="auto2" transform="translate(586,-6)">' + auto() + '</g><g id="auto1" transform="translate(610,8)">' + auto() + '</g>';
+    // The car, side view, facing the driveway window: always drawn (no detection).
+    o += '<g id="auto1" transform="translate(610,8)">' + auto() + '</g>';
     // Kids' room: its name under the gable, on the same line as Driveway (a bit lower than the other names,
     // so it does not fall on the asphalt, where it was hard to read on the snow). Driveway label pushed towards the car.
     o += etiquette(9, 616, noms[9] || '', 192);
@@ -305,5 +294,5 @@ window.Scene = (function () {
 
   // Percentage of a group (the driveway): a single text for two lamps.
   function pourcentGroupe(i, pct) { var p = racine && racine.querySelector('#pctlum' + i), t = pct > 0 ? pct + ' %' : ''; if (p && p.textContent !== t) { p.textContent = t; } }
-  return { MIROIR: MIROIR, mx: mx, WX: WX, ZONES: ZONES, LANTERNES: LANTERNES, auto: auto, autos: autos, construire: construire, ciel: ciel, lumiere: lumiere, noel: noel, tombe: tombe, pourcentGroupe: pourcentGroupe, hasard: hasard, entre: entre, choix: choix };
+  return { MIROIR: MIROIR, mx: mx, WX: WX, ZONES: ZONES, LANTERNES: LANTERNES, auto: auto, construire: construire, ciel: ciel, lumiere: lumiere, noel: noel, tombe: tombe, pourcentGroupe: pourcentGroupe, hasard: hasard, entre: entre, choix: choix };
 })();
