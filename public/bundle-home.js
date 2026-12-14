@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.76.1',
+    version: '0.77.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -76,7 +76,9 @@
     // Voice assistant (voice.js): the Assist pipeline to use (its id, set in local.js), the name shown in the conversation,
     // and the text to speech engine, language and voice used to speak the answers.
     // Without a pipeline id, there is no microphone button.
-    voix: over({ pipeline: '', nom: 'Assistant', mot: 'Hey Jarvis', tts: 'tts.google_ai_tts', langue: 'fr-FR', voix: '' }, L.voix),
+    voix: over({ pipeline: '', nom: 'Assistant', mot: 'Hey Jarvis', tts: 'tts.google_ai_tts', langue: 'fr-FR', voix: '',
+      // Said at the wake word instead of the chime (0.77.0). No texte: the chime.
+      salut: { tts: 'tts.lexie_tts_rapide', langue: 'fr-CA', voix: 'fr-ca-tutor-1', texte: 'Kosser tu veux encore, maudit fatigant?!' } }, L.voix),
     // Glucose thresholds in mmol/L, read from Home Assistant helpers. Without an answer, no colour is guessed.
     seuils: {
       lu: function (id) { var v = window.HA ? HA.nombre(id) : null; return v === null ? NaN : v; },
@@ -4387,6 +4389,36 @@ window.Voix = (function () {
     });
   }
 
+  // Greeting at the wake word (0.77.0): instead of the chime, Lexie says a sentence (voix.salut in config.js or
+  // local.js), made once by the text to speech engine of Home Assistant, which keeps it in its cache. The wake word run
+  // is dropped (its events are ignored) and the tablet waits for a voice only once the sentence is over, so it does not
+  // hear itself. If the sentence cannot be had or played within 4 seconds, the chime plays as before.
+  function saluer() {
+    var s = C.voix.salut, n, fait = false, id, garde;
+    tour++; n = tour; finSon(); gestion = null;
+    etat = 'salut'; ouvrirFenetre(); statut(''); dessiner();
+    function ecouter(chime) {
+      if (fait || n !== tour) { return; }
+      fait = true; window.clearTimeout(garde); arreterSon();
+      if (chime) { bip(); }
+      attendreVoix(8000);
+    }
+    if (!s || !s.texte) { ecouter(true); return; }
+    garde = window.setTimeout(function () { ecouter(true); }, 4000);
+    id = 'media-source://tts/' + s.tts + '?message=' + encodeURIComponent(s.texte) + '&language=' + encodeURIComponent(s.langue) +
+      (s.voix ? '&voice=' + encodeURIComponent(s.voix) : '');
+    if (!HA.demander({ type: 'media_source/resolve_media', media_content_id: id }, function (r) {
+      var m = r && r.url && /\/api\/tts_proxy\/([A-Za-z0-9_-]+\.(?:mp3|wav|flac|ogg))(?:\?|$)/.exec(r.url);
+      if (fait || n !== tour) { return; }
+      if (!m) { ecouter(true); return; }
+      son = new window.Audio('/tts?f=' + encodeURIComponent(m[1]));
+      son.onplaying = function () { window.clearTimeout(garde); };
+      son.onended = function () { son = null; ecouter(false); };
+      son.onerror = function () { son = null; ecouter(true); };
+      son.play().catch(function () { if (son) { son.onended = son.onerror = null; son = null; } ecouter(true); });
+    })) { ecouter(true); }
+  }
+
   // ===== Assist pipeline =====
   // stage: 'wake_word' (waits for the wake word, then hears the sentence) or 'stt' (hears a sentence right away).
   function lancer(stage) {
@@ -4425,7 +4457,7 @@ window.Voix = (function () {
         if (!d.wake_word_output || !d.wake_word_output.wake_word_id) { break; }
         if (window.fully && window.fully.stopScreensaver) { try { window.fully.stopScreensaver(); } catch (e) { /* nothing */ } }
         conversation = null; lignes = []; relances = 0;
-        etat = 'ecoute'; debutEcoute(); bip(); ouvrirFenetre(); statut("J'écoute…");
+        saluer();
         break;
       case 'stt-vad-end':
         finSon(); etat = 'reflexion'; statut('Je réfléchis…'); patience(n);
@@ -4866,11 +4898,11 @@ window.Voix = (function () {
   function dessiner() {
     portrait();
     if (!bouton) { return; }
-    bouton.className = 'ri vx-b' + (etat === 'ecoute' || etat === 'reflexion' || etat === 'parle' || etat === 'attente' ? ' ici' : '') + (etat === 'eveil' ? ' eveil' : '') + (etat === 'ecoute' || etat === 'attente' ? ' vx-ecoute' : '');
+    bouton.className = 'ri vx-b' + (etat === 'ecoute' || etat === 'reflexion' || etat === 'parle' || etat === 'attente' || etat === 'salut' ? ' ici' : '') + (etat === 'eveil' ? ' eveil' : '') + (etat === 'ecoute' || etat === 'attente' ? ' vx-ecoute' : '');
     if (fenetre) { statut(fenetre.querySelector('.vx-s').textContent); }
   }
   function toucher() {
-    if (etat === 'ecoute' || etat === 'reflexion' || etat === 'parle' || etat === 'attente' || fenetre) { arreter(); return; }
+    if (etat === 'ecoute' || etat === 'reflexion' || etat === 'parle' || etat === 'attente' || etat === 'salut' || fenetre) { arreter(); return; }
     if (!HA.lien()) { statut('Home Assistant ne répond pas.'); return; }
     tour++; finSon();
     conversation = null; lignes = []; relances = 0;
