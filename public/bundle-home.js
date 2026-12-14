@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.77.0',
+    version: '0.77.1',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -78,7 +78,7 @@
     // Without a pipeline id, there is no microphone button.
     voix: over({ pipeline: '', nom: 'Assistant', mot: 'Hey Jarvis', tts: 'tts.google_ai_tts', langue: 'fr-FR', voix: '',
       // Said at the wake word instead of the chime (0.77.0). No texte: the chime.
-      salut: { tts: 'tts.lexie_tts_rapide', langue: 'fr-CA', voix: 'fr-ca-tutor-1', texte: 'Kosser tu veux encore, maudit fatigant?!' } }, L.voix),
+      salut: { tts: 'tts.lexie_tts_rapide', langue: 'fr-CA', voix: 'fr-ca-tutor-1', texte: 'Kosser tu veux encore, maudit fatigant?!', volume: 0.6 } }, L.voix),
     // Glucose thresholds in mmol/L, read from Home Assistant helpers. Without an answer, no colour is guessed.
     seuils: {
       lu: function (id) { var v = window.HA ? HA.nombre(id) : null; return v === null ? NaN : v; },
@@ -4412,6 +4412,8 @@ window.Voix = (function () {
       if (fait || n !== tour) { return; }
       if (!m) { ecouter(true); return; }
       son = new window.Audio('/tts?f=' + encodeURIComponent(m[1]));
+      // Quieter than the answers (0.77.1): at full volume the sentence made the tablet speaker crackle.
+      son.volume = s.volume > 0 && s.volume <= 1 ? s.volume : 0.6;
       son.onplaying = function () { window.clearTimeout(garde); };
       son.onended = function () { son = null; ecouter(false); };
       son.onerror = function () { son = null; ecouter(true); };

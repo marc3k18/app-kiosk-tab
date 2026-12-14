@@ -160,6 +160,8 @@ window.Voix = (function () {
       if (fait || n !== tour) { return; }
       if (!m) { ecouter(true); return; }
       son = new window.Audio('/tts?f=' + encodeURIComponent(m[1]));
+      // Quieter than the answers (0.77.1): at full volume the sentence made the tablet speaker crackle.
+      son.volume = s.volume > 0 && s.volume <= 1 ? s.volume : 0.6;
       son.onplaying = function () { window.clearTimeout(garde); };
       son.onended = function () { son = null; ecouter(false); };
       son.onerror = function () { son = null; ecouter(true); };
