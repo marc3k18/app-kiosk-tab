@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.77.1',
+    version: '0.77.2',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -4391,8 +4391,10 @@ window.Voix = (function () {
 
   // Greeting at the wake word (0.77.0): instead of the chime, Lexie says a sentence (voix.salut in config.js or
   // local.js), made once by the text to speech engine of Home Assistant, which keeps it in its cache. The wake word run
-  // is dropped (its events are ignored) and the tablet waits for a voice only once the sentence is over, so it does not
-  // hear itself. If the sentence cannot be had or played within 4 seconds, the chime plays as before.
+  // is dropped (its events are ignored) and the tablet starts hearing the sentence only once the greeting is over, so it
+  // does not hear itself. If the sentence cannot be had or played within 4 seconds, the chime plays as before.
+  // Since 0.77.2 the sentence run starts right away (as before 0.77.0): waiting for a voice louder than the room missed
+  // the voice when music played near the tablet.
   function saluer() {
     var s = C.voix.salut, n, fait = false, id, garde;
     tour++; n = tour; finSon(); gestion = null;
@@ -4401,7 +4403,8 @@ window.Voix = (function () {
       if (fait || n !== tour) { return; }
       fait = true; window.clearTimeout(garde); arreterSon();
       if (chime) { bip(); }
-      attendreVoix(8000);
+      statut("J'écoute…");
+      lancer('stt');
     }
     if (!s || !s.texte) { ecouter(true); return; }
     garde = window.setTimeout(function () { ecouter(true); }, 4000);
