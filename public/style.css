@@ -1431,5 +1431,6 @@ body.en-ciel .v-chez, body.en-ciel .v-chez-svg { display: none; }
 .mn { margin: 8px 0 0; font-size: var(--t3); color: var(--creme); opacity: .92; }
 .mn:empty { display: none; }
 /* Weather page: the day whose weather plays in the sky. */
-.jours .pc[data-j] { cursor: pointer; }
+/* .tu.prev lets taps through (pointer-events: none): the day tiles take them back, or the tap never reaches them (0.79.1). */
+.jours .pc[data-j] { cursor: pointer; pointer-events: auto; }
 .jours .pc.apercu { background: rgba(255, 198, 92, .2); border-radius: 18px; box-shadow: 0 0 0 2px rgba(255, 198, 92, .7); }

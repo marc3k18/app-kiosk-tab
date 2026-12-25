@@ -175,6 +175,10 @@ async function main() {
   }
   var pops = await evaluer(accueil, 'Object.keys(TABLETTE.popups || {})');
   for (var q = 0; q < pops.length; q++) { await evaluer(accueil, 'Pages.popup(' + JSON.stringify(pops[q]) + ')'); await dormir(100); verifier('popup ' + pops[q]); }
+  // Weather page: a day tile must receive taps (its tile lets them through).
+  await evaluer(accueil, 'Pages.ouvrir("Météo", 0)'); await dormir(300);
+  if ((await evaluer(accueil, '(function () { var c = document.getElementById("pv-jours"), d; if (!c) { return "none"; } d = document.createElement("div"); d.className = "pc"; d.setAttribute("data-j", "99"); c.appendChild(d); var r = window.getComputedStyle(d).pointerEvents; c.removeChild(d); return r; })()')) !== 'auto') { erreurs.push('weather page: the day tiles do not receive taps'); }
+  verifier('weather page day tiles');
   await evaluer(accueil, 'Pages.fermer()'); await dormir(300);
   verifier('back to the home page');
   // Scenery (0.79.0): each weather effect through its test values in the URL, then the preview of a coming day.
