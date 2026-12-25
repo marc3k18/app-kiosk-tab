@@ -568,7 +568,7 @@ window.Vivant = (function () {
     var h = el('horizon'), o = '', c, k, x, neige = e.vient.type === 'neige', gauche = !(e.dir > 20 && e.dir < 160);
     if (!h) { return; }
     if (/^(neige|pluie)$/.test(e.vient.type) && e.vient.h <= 6) {
-      c = melange(neige ? '#39425E' : '#161C30', neige ? '#C9D0DE' : '#4C546B', jourT);
+      c = melange(neige ? '#39425E' : '#161C30', neige ? '#98A1B6' : '#3E465C', jourT);
       attr('f0', 'stop-color', c); attr('f1', 'stop-color', c);
       // The home screen hides the horizon behind the house and the squares: the bank towers from the side, well into the sky.
       k = borne(1 - e.vient.h / 7, 0.2, 0.95); x = gauche ? -40 : 1320;
