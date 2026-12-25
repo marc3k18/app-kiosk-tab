@@ -126,7 +126,10 @@
 
   function heures() {
     var h = '', i, d, maintenant = Date.now(), n = 0;
-    for (i = 0; i < previsions.length && n < 6; i++) {
+    // What is coming (0.79.0): a sentence prepared by Home Assistant, such as "Neige vers 19 h", ahead of the hours.
+    var b = String(HA.valeur(C.entites.bientot) || '').split('|')[3] || '';
+    if (b) { h = '<span class="bientot">' + K.propre(b) + '</span>'; }
+    for (i = 0; i < previsions.length && n < (b ? 5 : 6); i++) {
       d = new Date(previsions[i].datetime);
       if (d.getTime() < maintenant || typeof previsions[i].temperature !== 'number') { continue; }
       h += '<span>' + icone(previsions[i].condition, nuitA(d.getTime())) + d.getHours() + ' h <b>' + fr(previsions[i].temperature, 0) + '°</b></span>';

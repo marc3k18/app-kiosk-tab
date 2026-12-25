@@ -1402,3 +1402,34 @@ body.en-ciel .p-guirlande .v-ampoule { display: block; }
 .en-go:active { transform: scale(.97); }
 .en-go.actif { --r: 255, 122, 150; animation: vx-pouls 1.1s ease-in-out infinite; background: #b02a46; }
 .en-n { margin: 0; font-size: var(--t6); line-height: 1.4; color: var(--doux); text-align: center; }
+
+/* 0.79.0: fifteen more weather effects (scenery.js). */
+/* Showers: flakes and drops fade in and out together, in bursts. */
+.v-bouffees .v-neige { animation-name: v-flotte, v-bouffee; animation-timing-function: linear, ease-in-out; }
+.v-bouffees .v-pluie { animation-name: v-chute, v-bouffee; animation-timing-function: linear, ease-in-out; }
+@keyframes v-bouffee { 0%, 40%, 100% { opacity: 1; } 58%, 82% { opacity: .06; } }
+/* Glints of dew, hoar frost and freezing rain; drops of the thaw under the roof edge. */
+.v-eclat { width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 7px 2px rgba(220, 240, 255, .9); animation: v-clin 3s ease-in-out infinite; will-change: opacity; }
+.v-eclat.v-rosee { width: 4px; height: 4px; box-shadow: 0 0 5px 1px rgba(190, 232, 255, .85); }
+.v-degel { width: 4px; height: 7px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: rgba(208, 230, 255, .95); opacity: 0; animation: v-degel 2.4s ease-in infinite; will-change: transform, opacity; }
+@keyframes v-degel { 0% { opacity: 0; transform: translateY(0) scaleY(.4); } 18% { opacity: 1; transform: translateY(0) scaleY(1); } 32% { opacity: 1; transform: translateY(5px); } 100% { opacity: .6; transform: translateY(168px); } }
+/* The weather vane on the roof: seen from the front, the arrow shortens and flips as it turns (--s), and wobbles in the gusts (--a, --t). */
+.v-girouette { position: absolute; width: 60px; height: 56px; filter: drop-shadow(0 0 1px rgba(255, 255, 255, .55)); }
+.v-girouette .v-mat { left: 29px; top: 12px; width: 2px; height: 44px; background: #1B2140; }
+.v-girouette .v-croix { left: 19px; top: 34px; width: 22px; height: 2px; background: #1B2140; }
+.v-girouette .v-fleche { left: 4px; top: 2px; width: 52px; height: 22px; background: #1B2140; clip-path: polygon(0 9%, 23% 9%, 31% 41%, 77% 41%, 77% 9%, 100% 50%, 77% 91%, 77% 59%, 31% 59%, 23% 91%, 0 91%, 10% 50%);
+  animation: v-girouette var(--t, 3s) ease-in-out infinite alternate; will-change: transform; }
+@keyframes v-girouette { from { transform: scaleX(calc(var(--s, 1) - var(--a, .1))); } to { transform: scaleX(calc(var(--s, 1) + var(--a, .1))); } }
+/* Gusts: the firs lean from their base, and their string lights with them. */
+#sapins { transform-box: view-box; transform-origin: 0 712px; transition: transform 1.2s ease-in-out; }
+.v-sapins-lum { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 878px; transition: transform 1.2s ease-in-out; }
+#sapins.v-plie, .v-sapins-lum.v-plie { transform: skewX(var(--plie, -3deg)); }
+/* What belongs to the house, the car and the firs is hidden with them on the Weather page. */
+body.en-ciel .v-chez, body.en-ciel .v-chez-svg { display: none; }
+/* Home screen: what is coming ("Neige vers 19 h"), ahead of the hourly pills. Weather page: the line under the sentence of the day. */
+#heures span.bientot { padding-left: 16px; color: var(--creme); font-weight: 600; border-color: rgba(255, 198, 92, .55); }
+.mn { margin: 8px 0 0; font-size: var(--t3); color: var(--creme); opacity: .92; }
+.mn:empty { display: none; }
+/* Weather page: the day whose weather plays in the sky. */
+.jours .pc[data-j] { cursor: pointer; }
+.jours .pc.apercu { background: rgba(255, 198, 92, .2); border-radius: 18px; box-shadow: 0 0 0 2px rgba(255, 198, 92, .7); }

@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-25: 0.79.0. Fifteen more weather effects, all fed by Home Assistant: real rain and real light at home, puddles sized by the rain fallen, a cloud bank and a sentence for what is coming, the gap to the seasonal normal, light or heavy snow and showers, freezing rain glaze, dew, hoar frost and mist, a weather vane on the roof, firs bending in the gusts, shadows following the sun, thaw dripping from the roof, a heavy sky when the barometer falls, a tap on a day of the Weather page plays its weather in the sky, and snowbanks that rise during a storm.
 - 2026-12-25: 0.78.0. Voice: a sound that freezes no longer holds the conversation, and the wake word sentence is set in local.js (chime without it). Media: + and - do nothing while the device does not give its volume. Long waits without a glucose reading are written in hours. Home page: darker halo behind the date and weather by day, darker card for an old glucose reading.
 - 2026-12-19: 0.77.2. Voice: after the wake word sentence the tablet hears the sentence right away, as before 0.77.0, instead of waiting for a voice louder than the room, which often never came.
 - 2026-12-13: 0.77.1. Voice: the wake word sentence plays at 60 % volume (voix.salut.volume), so the tablet speaker no longer crackles; the answers keep their volume.

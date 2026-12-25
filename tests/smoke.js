@@ -138,7 +138,7 @@ async function main() {
   if (!exe) { console.log('Smoke test skipped: no Chromium on this machine (set CHROMIUM=...)'); return; }
   s = serveur(); await new Promise(function (ok) { s.listen(0, '127.0.0.1', ok); }); port = s.address().port;
   b = navigateur(exe);
-  var minuterie = setTimeout(function () { console.error('FAIL smoke test: no answer from Chromium after 90 s'); b.fermer(); process.exit(1); }, 90000);
+  var minuterie = setTimeout(function () { console.error('FAIL smoke test: no answer from Chromium after 180 s'); b.fermer(); process.exit(1); }, 180000);
   b.ecouter(function (m) {
     if (m.method === 'Runtime.exceptionThrown') { var d = m.params.exceptionDetails; erreurs.push((d.exception && d.exception.description || d.text).split('\n')[0] + ' (' + (d.url || '').split('/').pop() + ':' + d.lineNumber + ')'); }
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') { erreurs.push('console.error: ' + m.params.args.map(function (a) { return a.value || a.description || ''; }).join(' ').split('\n')[0]); }
@@ -177,6 +177,43 @@ async function main() {
   for (var q = 0; q < pops.length; q++) { await evaluer(accueil, 'Pages.popup(' + JSON.stringify(pops[q]) + ')'); await dormir(100); verifier('popup ' + pops[q]); }
   await evaluer(accueil, 'Pages.fermer()'); await dormir(300);
   verifier('back to the home page');
+  // Scenery (0.79.0): each weather effect through its test values in the URL, then the preview of a coming day.
+  // With SMOKE_SHOTS=/some/folder, a picture of each case is saved there.
+  var BASE = 'sol:0,pleut:off,sombre:0,glace:0,tempete:0,force:normale,rosee:rien,vient:rien,chute:0,luneh:-5,';
+  var decors = {
+    'real-rain-dark-sky': 'meteo:cloudy,mois:10,jour:15,neige:0,temp:8,elev:25,pleut:on,sol:3,sombre:0.8',
+    'coming-snow-falling-barometer': 'meteo:partlycloudy,mois:12,jour:25,elev:15,dir:250,vient:neige,vienth:1,chute:7',
+    'heavy-snow-showers-storm': 'meteo:snowy,mois:1,jour:10,temp:-6,elev:15,rafale:50,dir:90,force:forte_averses,tempete:14',
+    'light-snow': 'meteo:snowy,mois:1,jour:10,temp:-6,elev:15,force:faible',
+    'freezing-rain': 'meteo:rainy,mois:12,jour:25,neige:0,temp:-1,elev:12,glace:0.9',
+    'dew-and-mist': 'meteo:sunny,mois:7,jour:15,elev:6,azim:80,temp:14,rosee:rosee_brume',
+    'hoar-frost': 'meteo:sunny,mois:10,jour:20,neige:0,elev:5,azim:100,temp:0,rosee:gelee',
+    'shadows-and-vane': 'meteo:sunny,mois:7,jour:15,elev:25,azim:120,dir:300,rafale:40',
+    'thaw': 'meteo:cloudy,mois:3,jour:5,neige:5,temp:4,elev:20'
+  };
+  async function photo(sess, nom) {
+    if (!process.env.SMOKE_SHOTS) { return; }
+    await b.cmd('Emulation.setDeviceMetricsOverride', { width: 1778, height: 1000, deviceScaleFactor: 1, mobile: false }, sess);
+    await dormir(400);
+    var r = await b.cmd('Page.captureScreenshot', { format: 'png' }, sess);
+    fs.writeFileSync(path.join(process.env.SMOKE_SHOTS, nom + '.png'), Buffer.from(r.data, 'base64'));
+  }
+  var noms = Object.keys(decors), sc;
+  for (var d = 0; d < noms.length; d++) {
+    sc = await ouvrir('/#decor=' + BASE + decors[noms[d]]);
+    for (var a = 0; a < 40 && !(await evaluer(sc, '!!(window.HA && HA.lien() && !document.body.classList.contains("charge"))')); a++) { await dormir(250); }
+    await dormir(1200);
+    if (!(await evaluer(sc, '!!document.getElementById("saison").getAttribute("data-cle")'))) { erreurs.push('scenery ' + noms[d] + ': the ground was not drawn'); }
+    verifier('scenery ' + noms[d]);
+    await photo(sc, noms[d]);
+  }
+  if (!(await evaluer(sc, '!!document.querySelector(".v-girouette") && !!document.querySelector(".v-degel")'))) { erreurs.push('scenery: no weather vane or no thaw drops'); }
+  await evaluer(sc, 'Vivant.apercu({ meteo: "pouring", elev: 28, temp: 12, sol: 2, mouille: "on" }, 5000)'); await dormir(600);
+  if (!(await evaluer(sc, 'Vivant.enApercu() && Vivant.dehors().meteo === "pouring"'))) { erreurs.push('scenery: the day preview did not start'); }
+  await photo(sc, 'day-preview');
+  await evaluer(sc, 'Vivant.apercu(null)'); await dormir(300);
+  if (await evaluer(sc, 'Vivant.enApercu() || Vivant.dehors().meteo === "pouring"')) { erreurs.push('scenery: the day preview did not stop'); }
+  verifier('scenery day preview');
   // Screensaver page.
   var veille = await ouvrir('/veille.html');
   for (var j = 0; j < 40 && !(await evaluer(veille, '!!(window.HA && HA.lien())')); j++) { await dormir(250); }

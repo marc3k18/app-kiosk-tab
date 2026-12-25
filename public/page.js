@@ -542,7 +542,7 @@ window.Pages = (function () {
       } else if (u[0] === 'heures' || u[0] === 'jours') {
         h += '<div class="tu prev ' + u[0] + '" data-b="tu prev ' + u[0] + '" data-i="' + i + '"><div class="pv" id="pv-' + u[0] + '"></div></div>';
       } else if (u[0] === 'meteo') {
-        h += '<div class="tu mto" data-b="tu mto" data-i="' + i + '"><div class="mh"><b class="mt"></b><div class="mi">' + iconeMeteo() + '</div></div><div class="mc"></div><p class="mm"></p></div>';
+        h += '<div class="tu mto" data-b="tu mto" data-i="' + i + '"><div class="mh"><b class="mt"></b><div class="mi">' + iconeMeteo() + '</div></div><div class="mc"></div><p class="mm"></p><p class="mn"></p></div>';
       } else {
         b = 'tu' + (u[0] === 'c' || u[0] === 'p' ? ' lecture' : '') + (u[0] === 'p' ? ' barre' : '') + (u[0] === 'b' ? ' action' : '') + (u[0] === 'v' ? ' serrure' : '') + (u[0] === 'i' ? ' inter' : '');
         h += '<button type="button" class="' + b + '" data-b="' + b + '" data-i="' + i + '"><i class="niv"></i>' + picto(u) +
@@ -771,6 +771,9 @@ window.Pages = (function () {
         texte = String(HA.valeur(C.entites.mot) || ''); if (/^(unknown|unavailable)$/.test(texte)) { texte = ''; }
         texte = texte.replace(/^[^0-9A-Za-zÀ-ÿ]+|[^0-9A-Za-zÀ-ÿ.!?]+$/g, '');
         c = tuiles[n].querySelector('.mm'); if (c.textContent !== texte) { c.textContent = texte; }
+        // 0.79.0: two sentences prepared by Home Assistant: the gap to the seasonal normal, and what is coming in the next hours.
+        texte = [String(HA.valeur(C.entites.ecartNormale) || ''), String(HA.valeur(C.entites.bientot) || '').split('|')[3] || ''].filter(function (x) { return x && !/^(unknown|unavailable)$/.test(x); }).join('  ·  ');
+        c = tuiles[n].querySelector('.mn'); if (c && c.textContent !== texte) { c.textContent = texte; }
         continue;
       }
       on = !absent && e.state === 'on'; niv = 100;
@@ -812,6 +815,24 @@ window.Pages = (function () {
         dessinerPrev();
       });
     });
+  }
+  // Preview of a coming day (0.79.0): a tap on a day plays its weather in the sky behind for 15 seconds, another tap stops it.
+  // The page computes nothing: it hands the day's forecast, as Home Assistant gave it, to the scenery.
+  var apercuJour = -1, minuterieJour = null;
+  function apercuDuJour(i) {
+    var f = prev.daily[i], pluie, neige;
+    window.clearTimeout(minuterieJour);
+    if (!window.Vivant || !window.Vivant.apercu) { return; }
+    if (!f || apercuJour === i) { apercuJour = -1; window.Vivant.apercu(null); dessinerPrev(); return; }
+    pluie = /rainy|pouring/.test(f.condition || ''); neige = /snowy/.test(f.condition || '');
+    apercuJour = i;
+    window.Vivant.apercu({ meteo: f.condition || 'cloudy', elev: 28, azim: 180, temp: f.temperature, humidex: f.temperature, froid: f.temperature,
+      vent: typeof f.wind_speed === 'number' ? f.wind_speed : 8, rafale: typeof f.wind_gust_speed === 'number' ? f.wind_gust_speed : 10, dir: typeof f.wind_bearing === 'number' ? f.wind_bearing : 270,
+      mmh: typeof f.precipitation === 'number' ? Math.max(0.3, Math.min(6, f.precipitation / 5)) : 1, proba: 0, risque: 0, visi: 16, humid: 60, luneh: -5,
+      sol: pluie ? 2 : 0, pleut: 'off', sombre: 0, glace: 0, tempete: neige && typeof f.precipitation === 'number' ? Math.min(20, f.precipitation) : 0,
+      force: 'normale', rosee: 'rien', vient: 'rien', chute: 0, fraiche: neige ? 'on' : 'off', mouille: pluie ? 'on' : 'off', arc: 'off', avis: '' }, 15000);
+    minuterieJour = window.setTimeout(function () { apercuJour = -1; dessinerPrev(); }, 15000);
+    dessinerPrev();
   }
   function dessinerPrev() {
     var ic = window.TABLETTE_ICONE || function () { return ''; }, nuit = window.TABLETTE_NUIT || function () { return false; };
@@ -862,7 +883,7 @@ window.Pages = (function () {
         f = prev.daily[i]; d = new Date(f.datetime);
         if (typeof f.temperature !== 'number' || d.toDateString() === auj) { continue; }
         n++;
-        h += '<div class="pc"><span class="ph">' + (K.JOURS[d.getDay()].substring(0, 3) + '. ' + d.getDate()) + '</span>' + ic(f.condition, false) + '<b>' + deg(f.temperature) + (typeof f.templow === 'number' ? '<i>' + deg(f.templow) + '</i>' : '') + '</b>' + pluie(f) + quantite(f) + '</div>';
+        h += '<div class="pc' + (apercuJour === i ? ' apercu' : '') + '" data-j="' + i + '"><span class="ph">' + (K.JOURS[d.getDay()].substring(0, 3) + '. ' + d.getDate()) + '</span>' + ic(f.condition, false) + '<b>' + deg(f.temperature) + (typeof f.templow === 'number' ? '<i>' + deg(f.templow) + '</i>' : '') + '</b>' + pluie(f) + quantite(f) + '</div>';
       }
       if (c.getAttribute('data-h') !== h) { c.setAttribute('data-h', h); c.innerHTML = h; }
     }
@@ -1029,6 +1050,8 @@ window.Pages = (function () {
       // Weather page radar: a tap opens it large, another closes it.
       o = ev.target.closest('.tu.radar');
       if (o) { radarPlein = !radarPlein; maj(); return; }
+      o = ev.target.closest('.jours .pc[data-j]');
+      if (o) { apercuDuJour(+o.getAttribute('data-j')); return; }
       o = ev.target.closest('[data-vise]');
       if (o) {
         t = o.closest('.tu'); u = DEF[ouverte].onglets[onglet].tuiles[+t.getAttribute('data-i')];

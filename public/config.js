@@ -10,7 +10,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.78.0',
+    version: '0.79.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -20,6 +20,12 @@
       // Date and season of the scenery (scenery.js): taken from Home Assistant, not from the tablet clock.
       date: 'sensor.date', saison: 'sensor.season',
       luneHauteur: 'sensor.tp_decor_hauteur_lune', neigeSol: 'sensor.tp_decor_neige_au_sol',
+      // 0.79.0 weather effects, all computed in Home Assistant (template sensors "TP - Décor - ..." and one automation, see deploy/home-assistant-weather-effects.md):
+      // wet ground level, real rain at home, real darkness of the sky, gap to the seasonal normal, strength of rain or snow,
+      // freezing rain glaze, dew or hoar frost or mist, snow of the current storm, and what is coming in the next hours.
+      solMouille: 'sensor.tp_decor_sol_mouille', ilPleut: 'sensor.tp_decor_il_pleut', cielSombre: 'sensor.tp_decor_ciel_sombre',
+      ecartNormale: 'sensor.tp_decor_ecart_a_la_normale', forcePrecip: 'sensor.tp_decor_force_des_precipitations', verglas: 'sensor.tp_decor_verglas',
+      rosee: 'sensor.tp_decor_rosee_et_brume', tempete: 'sensor.tp_decor_neige_de_la_tempete', bientot: 'input_text.tp_decor_bientot',
       dehors: 'sensor.maison_temperature',
       ressenti: 'sensor.maison_apparent_temperature',
       mot: 'input_text.it_meteo_welcome_meteo',
