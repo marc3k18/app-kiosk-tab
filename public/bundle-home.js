@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.77.2',
+    version: '0.78.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -77,8 +77,9 @@
     // and the text to speech engine, language and voice used to speak the answers.
     // Without a pipeline id, there is no microphone button.
     voix: over({ pipeline: '', nom: 'Assistant', mot: 'Hey Jarvis', tts: 'tts.google_ai_tts', langue: 'fr-FR', voix: '',
-      // Said at the wake word instead of the chime (0.77.0). No texte: the chime.
-      salut: { tts: 'tts.lexie_tts_rapide', langue: 'fr-CA', voix: 'fr-ca-tutor-1', texte: 'Kosser tu veux encore, maudit fatigant?!', volume: 0.6 } }, L.voix),
+      // Said at the wake word instead of the chime (0.77.0): { tts, langue, voix, texte, volume }, set in local.js.
+      // Without it: the chime.
+      salut: null }, L.voix),
     // Glucose thresholds in mmol/L, read from Home Assistant helpers. Without an answer, no colour is guessed.
     seuils: {
       lu: function (id) { var v = window.HA ? HA.nombre(id) : null; return v === null ? NaN : v; },
@@ -1797,7 +1798,27 @@ window.Commun = (function () {
   // Only digits and the colon are kept: this text goes into the page as is.
   function heureHA(t) { return t ? String(t).replace(/[^0-9:]/g, '').replace(/^0/, '').replace(':', ' h ') : ''; }
 
-  return { propre: propre, variable: variable, pourcent: pourcent, fleche: fleche, glyY: glyY, courbeGly: courbeGly, lecturesGly: lecturesGly, TROU: TROU, heureHA: heureHA, el: el, texte: texte, fr: fr, degres: degres, echelle: echelle, horloge: horloge, chaqueMinute: chaqueMinute, decor: decor, meteo: meteo,
+  // Minutes without a reading, in words: "47 minutes", then "3 h" or "1 h 41".
+  function duree(min) {
+    var h = Math.floor(min / 60), m = min % 60;
+    return min < 60 ? min + ' minutes' : h + ' h' + (m ? ' ' + (m < 10 ? '0' : '') + m : '');
+  }
+  // Volume after a tap on + or - (level and step in %). Unknown level (null): null, nothing is sent, because counting
+  // from 0 would set the device to 3 % or mute it.
+  function volumeApres(niveau, pas) { return typeof niveau === 'number' ? Math.max(0, Math.min(100, niveau + pas)) : null; }
+  // Watches a sound being played: calls bloque(started) once if it has not moved for "depart" seconds before its first
+  // sound, or for "gel" seconds after it. Returns the function that stops watching.
+  function surveillerSon(son, depart, gel, bloque) {
+    var vu = 0, calme = 0, t = window.setInterval(function () {
+      var p = son.currentTime || 0;
+      if (p > vu) { vu = p; calme = 0; return; }
+      calme++;
+      if (calme >= (vu ? gel : depart)) { window.clearInterval(t); bloque(vu > 0); }
+    }, 1000);
+    return function () { window.clearInterval(t); };
+  }
+
+  return { duree: duree, volumeApres: volumeApres, surveillerSon: surveillerSon, propre: propre, variable: variable, pourcent: pourcent, fleche: fleche, glyY: glyY, courbeGly: courbeGly, lecturesGly: lecturesGly, TROU: TROU, heureHA: heureHA, el: el, texte: texte, fr: fr, degres: degres, echelle: echelle, horloge: horloge, chaqueMinute: chaqueMinute, decor: decor, meteo: meteo,
     alertes: alertes, popupAvis: popupAvis, fermerAvis: fermerAvis, identifiants: identifiants, cache: cache, defile: defile, iconeMeteo: iconeMeteo, JOURS: JOURS, MOIS: MOIS, METEO: METEO };
 })();
 
@@ -3058,7 +3079,7 @@ window.Pages = (function () {
       p = a.p24h || {}; b = p.bandes || {}; q = a.p90j || {};
       h = '<div class="gl-c gl-a' + etat + (vieux ? ' vieux' : '') + '"><div class="gl-q">Maintenant</div><div class="gl-v"><b>' + (v === null ? '?' : fr(v, 1)) + '</b>' +
         (vieux || !K.fleche(tend) ? '' : '<svg viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + K.fleche(tend) + '</svg>') + '</div>' +
-        '<div class="gl-s">mmol/L</div><div class="gl-t">' + (v === null ? 'Glycémie indisponible' : (vieux ? 'Pas de lecture depuis ' + age + ' minutes' : (GLY_T[tend] || '') + (ecart === null ? '' : ', ' + (ecart > 0 ? '+' : '') + fr(ecart, 1)))) + '</div>' +
+        '<div class="gl-s">mmol/L</div><div class="gl-t">' + (v === null ? 'Glycémie indisponible' : (vieux ? 'Pas de lecture depuis ' + K.duree(age) : (GLY_T[tend] || '') + (ecart === null ? '' : ', ' + (ecart > 0 ? '+' : '') + fr(ecart, 1)))) + '</div>' +
         '<div class="gl-s">' + (quand && age !== null && !vieux ? 'Lecture de ' + glyHm(quand) : '') + '</div>' +
         (vieux ? '' : '<div class="gl-f">' + propre(HA.valeur(e.glycemiePrevision) || '') + '</div><div class="gl-f">' + propre(HA.valeur(e.glycemieDepuis) || '') + '</div>') +
         '<div class="gl-bas"><div class="gl-s">Dernier épisode bas, 24 heures</div><div class="gl-d">' + (p.dernier_bas ? 'vers ' + glyHeure(p.dernier_bas) : 'aucun') + '</div></div></div>' +
@@ -3679,7 +3700,7 @@ window.Pages = (function () {
         if (o) { HA.appeler('media_player', 'select_source', u[2], { source: o.getAttribute('data-ms') }); return; }
         o = ev.target.closest('[data-mv]');
         if (o) {
-          c = o.getAttribute('data-mv'); id = e && e.attributes && typeof e.attributes.volume_level === 'number' ? Math.round(e.attributes.volume_level * 100) : 0;
+          c = o.getAttribute('data-mv'); id = e && e.attributes && typeof e.attributes.volume_level === 'number' ? Math.round(e.attributes.volume_level * 100) : null;
           if (voulu && voulu.id === u[2] && Date.now() < voulu.fin) { id = voulu.pct; }
           if (c === 'prec') { HA.appeler('media_player', 'media_previous_track', u[2]); }
           else if (c === 'suiv') { HA.appeler('media_player', 'media_next_track', u[2]); }
@@ -3691,8 +3712,7 @@ window.Pages = (function () {
             }
             o.classList.remove('confirme'); HA.appeler('media_player', 'toggle', u[2]);
           }
-          else if (c === 'moins') { volumeMedia(t, id - 3); }
-          else if (c === 'plus') { volumeMedia(t, id + 3); }
+          else if (c === 'moins' || c === 'plus') { id = K.volumeApres(id, c === 'plus' ? 3 : -3); if (id !== null) { volumeMedia(t, id); } }
           else if (c === 'glisse') { b = o.getBoundingClientRect(); volumeMedia(t, (ev.clientX - b.left) / b.width * 100); }
         }
         return;
@@ -4266,7 +4286,7 @@ window.Voix = (function () {
   var micro = null, ctx = null, noeud = null, demarrage = null, son = null, fermeture = null, lignes = [];
   var bouton = null, fenetre = null;
   // Voice detection on the tablet (only to know when to start sending): noise floor and level, in 16-bit units.
-  var bruit = 60, fort = 0, avant = [], phrase = [], local = false, rejouer = null, finAttente = null, relances = 0, rates = 0, lent = null, enCours = null, dit = '', finVoix = null;
+  var bruit = 60, fort = 0, avant = [], phrase = [], local = false, rejouer = null, finAttente = null, relances = 0, rates = 0, lent = null, enCours = null, dit = '', finVoix = null, finGuet = null;
   var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
   // The page decides when the sentence is over (Home Assistant's own detector cut sentences after the first word):
   // it ends after FIN_CALME ms of quiet once a voice was heard, or when no voice came, or after MAX_PHRASE ms.
@@ -4389,12 +4409,13 @@ window.Voix = (function () {
     });
   }
 
-  // Greeting at the wake word (0.77.0): instead of the chime, Lexie says a sentence (voix.salut in config.js or
+  // Greeting at the wake word (0.77.0): instead of the chime, Lexie says a sentence (voix.salut in
   // local.js), made once by the text to speech engine of Home Assistant, which keeps it in its cache. The wake word run
   // is dropped (its events are ignored) and the tablet starts hearing the sentence only once the greeting is over, so it
   // does not hear itself. If the sentence cannot be had or played within 4 seconds, the chime plays as before.
   // Since 0.77.2 the sentence run starts right away (as before 0.77.0): waiting for a voice louder than the room missed
   // the voice when music played near the tablet.
+  // A greeting that starts then freezes is dropped after 4 seconds without progress (0.78.0).
   function saluer() {
     var s = C.voix.salut, n, fait = false, id, garde;
     tour++; n = tour; finSon(); gestion = null;
@@ -4418,8 +4439,9 @@ window.Voix = (function () {
       // Quieter than the answers (0.77.1): at full volume the sentence made the tablet speaker crackle.
       son.volume = s.volume > 0 && s.volume <= 1 ? s.volume : 0.6;
       son.onplaying = function () { window.clearTimeout(garde); };
-      son.onended = function () { son = null; ecouter(false); };
-      son.onerror = function () { son = null; ecouter(true); };
+      finGuet = K.surveillerSon(son, 6, 4, function () { ecouter(false); });
+      son.onended = function () { ecouter(false); };
+      son.onerror = function () { ecouter(true); };
       son.play().catch(function () { if (son) { son.onended = son.onerror = null; son = null; } ecouter(true); });
     })) { ecouter(true); }
   }
@@ -4612,7 +4634,10 @@ window.Voix = (function () {
       (v.voix ? '&voice=' + encodeURIComponent(v.voix) : '');
     m.longueur = texte.length;
     aParler.push(m); etat = 'parle';
+    // No address from Home Assistant after 15 seconds: this piece is skipped (its text stays on screen).
+    window.setTimeout(function () { if (!m.pret) { m.pret = true; if (n === tour && !joue) { morceauSuivant(n); } } }, 15000);
     if (!HA.demander({ type: 'media_source/resolve_media', media_content_id: id }, function (r) {
+      if (m.pret) { return; }
       m.pret = true;
       if (r && r.url) { m.url = /^https?:/.test(r.url) ? r.url : base() + r.url; }
       if (n === tour && !joue) { morceauSuivant(n); }
@@ -4632,16 +4657,24 @@ window.Voix = (function () {
   // The answer comes from Home Assistant in plain http, in pieces without a length: the HTTPS page cannot play it
   // (mixed content) and the Android player of Fully Kiosk does not read it. The tablet server relays the whole file
   // (/tts, same origin, with its length), so the page plays it itself and knows when it ends. If the relay fails,
-  // Fully Kiosk tries the original address, with the length estimated from the text.
+  // Fully Kiosk tries the original address, with the length estimated from the text. A sound that freezes on the way
+  // must not hold the conversation (0.78.0): started, the next piece plays; never started, Fully Kiosk tries.
   function jouer(url, n) {
     var m = /\/api\/tts_proxy\/([A-Za-z0-9_-]+\.(?:mp3|wav|flac|ogg))(?:\?|$)/.exec(url);
     etat = 'parle';
     arreterSon();
     if (!m) { jouerFully(url, n); return; }
     son = new window.Audio('/tts?f=' + encodeURIComponent(m[1]));
-    son.onended = function () { son = null; if (n === tour) { morceauSuivant(n); } };
-    son.onerror = function () { son = null; if (n === tour) { jouerFully(url, n); } };
-    son.play().catch(function () { if (son && n === tour) { son.onended = son.onerror = null; son = null; jouerFully(url, n); } });
+    son.onended = function () { arreterSon(); if (n === tour) { morceauSuivant(n); } };
+    son.onerror = function () { arreterSon(); if (n === tour) { jouerFully(url, n); } };
+    son.play().catch(function () { if (son && n === tour) { arreterSon(); jouerFully(url, n); } });
+    if (son) {
+      finGuet = K.surveillerSon(son, 15, 5, function (parti) {
+        arreterSon();
+        if (n !== tour) { return; }
+        if (parti) { morceauSuivant(n); } else { jouerFully(url, n); }
+      });
+    }
   }
   function jouerFully(url, n) {
     if (window.fully && typeof window.fully.playSound === 'function') {
@@ -4654,6 +4687,7 @@ window.Voix = (function () {
     morceauSuivant(n);
   }
   function arreterSon() {
+    if (finGuet) { finGuet(); finGuet = null; }
     if (finVoix) { window.clearTimeout(finVoix); finVoix = null; try { window.fully.stopSound(); } catch (e) { /* nothing */ } }
     if (son) { son.onended = son.onerror = null; try { son.pause(); } catch (e) { /* nothing */ } son = null; } }
 

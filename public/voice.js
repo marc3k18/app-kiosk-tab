@@ -14,7 +14,7 @@ window.Voix = (function () {
   var micro = null, ctx = null, noeud = null, demarrage = null, son = null, fermeture = null, lignes = [];
   var bouton = null, fenetre = null;
   // Voice detection on the tablet (only to know when to start sending): noise floor and level, in 16-bit units.
-  var bruit = 60, fort = 0, avant = [], phrase = [], local = false, rejouer = null, finAttente = null, relances = 0, rates = 0, lent = null, enCours = null, dit = '', finVoix = null;
+  var bruit = 60, fort = 0, avant = [], phrase = [], local = false, rejouer = null, finAttente = null, relances = 0, rates = 0, lent = null, enCours = null, dit = '', finVoix = null, finGuet = null;
   var SEUIL_MIN = (C.voix && C.voix.seuil) || 140;
   // The page decides when the sentence is over (Home Assistant's own detector cut sentences after the first word):
   // it ends after FIN_CALME ms of quiet once a voice was heard, or when no voice came, or after MAX_PHRASE ms.
@@ -137,12 +137,13 @@ window.Voix = (function () {
     });
   }
 
-  // Greeting at the wake word (0.77.0): instead of the chime, Lexie says a sentence (voix.salut in config.js or
+  // Greeting at the wake word (0.77.0): instead of the chime, Lexie says a sentence (voix.salut in
   // local.js), made once by the text to speech engine of Home Assistant, which keeps it in its cache. The wake word run
   // is dropped (its events are ignored) and the tablet starts hearing the sentence only once the greeting is over, so it
   // does not hear itself. If the sentence cannot be had or played within 4 seconds, the chime plays as before.
   // Since 0.77.2 the sentence run starts right away (as before 0.77.0): waiting for a voice louder than the room missed
   // the voice when music played near the tablet.
+  // A greeting that starts then freezes is dropped after 4 seconds without progress (0.78.0).
   function saluer() {
     var s = C.voix.salut, n, fait = false, id, garde;
     tour++; n = tour; finSon(); gestion = null;
@@ -166,8 +167,9 @@ window.Voix = (function () {
       // Quieter than the answers (0.77.1): at full volume the sentence made the tablet speaker crackle.
       son.volume = s.volume > 0 && s.volume <= 1 ? s.volume : 0.6;
       son.onplaying = function () { window.clearTimeout(garde); };
-      son.onended = function () { son = null; ecouter(false); };
-      son.onerror = function () { son = null; ecouter(true); };
+      finGuet = K.surveillerSon(son, 6, 4, function () { ecouter(false); });
+      son.onended = function () { ecouter(false); };
+      son.onerror = function () { ecouter(true); };
       son.play().catch(function () { if (son) { son.onended = son.onerror = null; son = null; } ecouter(true); });
     })) { ecouter(true); }
   }
@@ -360,7 +362,10 @@ window.Voix = (function () {
       (v.voix ? '&voice=' + encodeURIComponent(v.voix) : '');
     m.longueur = texte.length;
     aParler.push(m); etat = 'parle';
+    // No address from Home Assistant after 15 seconds: this piece is skipped (its text stays on screen).
+    window.setTimeout(function () { if (!m.pret) { m.pret = true; if (n === tour && !joue) { morceauSuivant(n); } } }, 15000);
     if (!HA.demander({ type: 'media_source/resolve_media', media_content_id: id }, function (r) {
+      if (m.pret) { return; }
       m.pret = true;
       if (r && r.url) { m.url = /^https?:/.test(r.url) ? r.url : base() + r.url; }
       if (n === tour && !joue) { morceauSuivant(n); }
@@ -380,16 +385,24 @@ window.Voix = (function () {
   // The answer comes from Home Assistant in plain http, in pieces without a length: the HTTPS page cannot play it
   // (mixed content) and the Android player of Fully Kiosk does not read it. The tablet server relays the whole file
   // (/tts, same origin, with its length), so the page plays it itself and knows when it ends. If the relay fails,
-  // Fully Kiosk tries the original address, with the length estimated from the text.
+  // Fully Kiosk tries the original address, with the length estimated from the text. A sound that freezes on the way
+  // must not hold the conversation (0.78.0): started, the next piece plays; never started, Fully Kiosk tries.
   function jouer(url, n) {
     var m = /\/api\/tts_proxy\/([A-Za-z0-9_-]+\.(?:mp3|wav|flac|ogg))(?:\?|$)/.exec(url);
     etat = 'parle';
     arreterSon();
     if (!m) { jouerFully(url, n); return; }
     son = new window.Audio('/tts?f=' + encodeURIComponent(m[1]));
-    son.onended = function () { son = null; if (n === tour) { morceauSuivant(n); } };
-    son.onerror = function () { son = null; if (n === tour) { jouerFully(url, n); } };
-    son.play().catch(function () { if (son && n === tour) { son.onended = son.onerror = null; son = null; jouerFully(url, n); } });
+    son.onended = function () { arreterSon(); if (n === tour) { morceauSuivant(n); } };
+    son.onerror = function () { arreterSon(); if (n === tour) { jouerFully(url, n); } };
+    son.play().catch(function () { if (son && n === tour) { arreterSon(); jouerFully(url, n); } });
+    if (son) {
+      finGuet = K.surveillerSon(son, 15, 5, function (parti) {
+        arreterSon();
+        if (n !== tour) { return; }
+        if (parti) { morceauSuivant(n); } else { jouerFully(url, n); }
+      });
+    }
   }
   function jouerFully(url, n) {
     if (window.fully && typeof window.fully.playSound === 'function') {
@@ -402,6 +415,7 @@ window.Voix = (function () {
     morceauSuivant(n);
   }
   function arreterSon() {
+    if (finGuet) { finGuet(); finGuet = null; }
     if (finVoix) { window.clearTimeout(finVoix); finVoix = null; try { window.fully.stopSound(); } catch (e) { /* nothing */ } }
     if (son) { son.onended = son.onerror = null; try { son.pause(); } catch (e) { /* nothing */ } son = null; } }
 

@@ -25,6 +25,31 @@ egal(K.heureHA(''), '', 'heureHA vide');
 egal(K.fleche('inconnue'), '', 'fleche inconnue');
 egal(K.fleche('steady').indexOf('rotate(0 ') > 0, true, 'fleche à plat');
 egal(K.fleche('rising_quickly').split('M').length, 5, 'deux flèches quand ça monte vite');
+// Time without a reading, in words
+egal(K.duree(47), '47 minutes', 'duree sous une heure');
+egal(K.duree(180), '3 h', 'duree heures pile');
+egal(K.duree(101), '1 h 41', 'duree heures et minutes');
+egal(K.duree(125), '2 h 05', 'duree minutes sur deux chiffres');
+// Volume buttons: nothing is sent when the device does not give its volume
+egal(K.volumeApres(null, 3), null, 'volume inconnu, bouton plus');
+egal(K.volumeApres(null, -3), null, 'volume inconnu, bouton moins');
+egal(K.volumeApres(0, 3), 3, 'volume à zéro, bouton plus');
+egal(K.volumeApres(99, 3), 100, 'volume jamais au-dessus de 100');
+egal(K.volumeApres(2, -3), 0, 'volume jamais sous 0');
+// A sound that freezes: one call, after the right delay, and none once it is stopped
+(function () {
+  var pose = global.setInterval, ote = global.clearInterval, tic = null, appels = [], son = { currentTime: 0 }, i, fin;
+  function avancer(k) { for (i = 0; i < k; i++) { if (tic) { tic(); } } }
+  global.setInterval = function (f) { tic = f; return 1; }; global.clearInterval = function () { tic = null; };
+  K.surveillerSon(son, 15, 5, function (parti) { appels.push(parti); });
+  avancer(14); egal(appels.length, 0, 'le son a 15 s pour partir'); avancer(5); egal(appels.join(), 'false', 'son jamais parti');
+  appels = []; K.surveillerSon(son, 15, 5, function (parti) { appels.push(parti); });
+  for (var j = 0; j < 40; j++) { son.currentTime += 1; avancer(1); }
+  egal(appels.length, 0, 'un son qui avance n\'est jamais coupé'); avancer(9); egal(appels.join(), 'true', 'son figé en chemin');
+  appels = []; son.currentTime = 0; fin = K.surveillerSon(son, 15, 5, function (parti) { appels.push(parti); }); fin(); avancer(30);
+  egal(appels.length, 0, 'guet arrêté');
+  global.setInterval = pose; global.clearInterval = ote;
+}());
 // Curve scale
 egal(K.glyY(2), 0, 'glyY bas');
 egal(K.glyY(10), 0.55, 'glyY 10');

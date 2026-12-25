@@ -10,7 +10,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.77.2',
+    version: '0.78.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -74,8 +74,9 @@
     // and the text to speech engine, language and voice used to speak the answers.
     // Without a pipeline id, there is no microphone button.
     voix: over({ pipeline: '', nom: 'Assistant', mot: 'Hey Jarvis', tts: 'tts.google_ai_tts', langue: 'fr-FR', voix: '',
-      // Said at the wake word instead of the chime (0.77.0). No texte: the chime.
-      salut: { tts: 'tts.lexie_tts_rapide', langue: 'fr-CA', voix: 'fr-ca-tutor-1', texte: 'Kosser tu veux encore, maudit fatigant?!', volume: 0.6 } }, L.voix),
+      // Said at the wake word instead of the chime (0.77.0): { tts, langue, voix, texte, volume }, set in local.js.
+      // Without it: the chime.
+      salut: null }, L.voix),
     // Glucose thresholds in mmol/L, read from Home Assistant helpers. Without an answer, no colour is guessed.
     seuils: {
       lu: function (id) { var v = window.HA ? HA.nombre(id) : null; return v === null ? NaN : v; },

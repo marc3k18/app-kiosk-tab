@@ -43,7 +43,7 @@
     el('gly').className = (vieux ? 'vieux' : '') + etat;
     el('gly-c').className = vieux ? 'cache' : etat;
     texte('gly-v', v === null ? '?' : fr(v, 1));
-    texte('gly-age', v === null ? 'Glycémie indisponible' : (vieux ? 'Pas de lecture depuis ' + age + ' minutes' : (age === null ? '' : 'Lecture de ' + hm(quand))));
+    texte('gly-age', v === null ? 'Glycémie indisponible' : (vieux ? 'Pas de lecture depuis ' + K.duree(age) : (age === null ? '' : 'Lecture de ' + hm(quand))));
     el('gly-age').className = vieux ? 'vieux' : '';
     f = K.fleche(tendance);
     html('fleches', f); el('fleches').setAttribute('class', f ? '' : 'cache');

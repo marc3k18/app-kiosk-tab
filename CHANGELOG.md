@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-25: 0.78.0. Voice: a sound that freezes no longer holds the conversation, and the wake word sentence is set in local.js (chime without it). Media: + and - do nothing while the device does not give its volume. Long waits without a glucose reading are written in hours. Home page: darker halo behind the date and weather by day, darker card for an old glucose reading.
 - 2026-12-19: 0.77.2. Voice: after the wake word sentence the tablet hears the sentence right away, as before 0.77.0, instead of waiting for a voice louder than the room, which often never came.
 - 2026-12-13: 0.77.1. Voice: the wake word sentence plays at 60 % volume (voix.salut.volume), so the tablet speaker no longer crackles; the answers keep their volume.
 - 2026-12-13: 0.77.0. Voice: at the wake word Lexie says a sentence (voix.salut, Home Assistant text to speech, kept in its cache) instead of the chime, then listens once it is over; the chime stays after answers and when she did not understand.

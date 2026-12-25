@@ -72,7 +72,9 @@ button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; 
 #heures span { display: flex; align-items: center; gap: 7px; padding: 5px 16px 5px 9px; border-radius: 999px; background: rgba(8, 15, 46, .55); border: 1px solid rgba(255, 255, 255, .14); white-space: nowrap; }
 #heures b { color: var(--creme); font-weight: 600; margin-left: 6px; }
 #mot { margin: 0; font-family: Fraunces, serif; font-style: italic; font-size: 25px; line-height: 1.28; color: #E3EAFA; text-shadow: 0 1px 8px rgba(3, 6, 21, .8); }
-body.jour #heure, body.jour #date, body.jour #meteo, body.jour #mot { text-shadow: 0 0 3px rgba(8, 20, 60, .85), 0 2px 14px rgba(10, 30, 80, .7); }
+body.jour #heure, body.jour #mot { text-shadow: 0 0 3px rgba(8, 20, 60, .85), 0 2px 14px rgba(10, 30, 80, .7); }
+/* Pale text over pale clouds by day (0.78.0): a tighter, darker halo right around the letters. */
+body.jour #date, body.jour #meteo { text-shadow: 0 0 2px rgba(8, 20, 60, .95), 0 0 6px rgba(8, 20, 60, .95), 0 0 12px rgba(8, 20, 60, .9), 0 0 22px rgba(8, 24, 70, .9), 0 0 30px rgba(8, 24, 70, .6); }
 body.crepuscule #meteo, body.crepuscule #mot { text-shadow: 0 0 3px rgba(8, 20, 60, .75), 0 2px 12px rgba(10, 30, 80, .6); }
 body.jour #meteo span, body.jour #mot { color: var(--creme); }
 
@@ -976,7 +978,7 @@ body.charge aside { visibility: hidden; }
 .carre.urgent { background: var(--grave-fond); border-color: var(--grave-bord); }
 .carre.urgent .v { color: #FFE1D8; }
 /* A glucose reading that is too old: dashed frame, pale number, its age in pink. */
-.carre.vieux { background: rgba(8, 15, 46, .35); border: 2px dashed rgba(255, 255, 255, .5); }
+.carre.vieux { background: rgba(8, 15, 46, .72); border: 2px dashed rgba(255, 255, 255, .5); }
 .carre.vieux .v { color: var(--doux); }
 .carre.vieux #gly-u { color: var(--grave-texte); font-weight: 600; }
 /* Home Assistant no longer answers: what comes from it turns dashed and pale, so it is not read as live.

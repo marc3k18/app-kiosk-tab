@@ -369,7 +369,7 @@ window.Pages = (function () {
       p = a.p24h || {}; b = p.bandes || {}; q = a.p90j || {};
       h = '<div class="gl-c gl-a' + etat + (vieux ? ' vieux' : '') + '"><div class="gl-q">Maintenant</div><div class="gl-v"><b>' + (v === null ? '?' : fr(v, 1)) + '</b>' +
         (vieux || !K.fleche(tend) ? '' : '<svg viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + K.fleche(tend) + '</svg>') + '</div>' +
-        '<div class="gl-s">mmol/L</div><div class="gl-t">' + (v === null ? 'Glycémie indisponible' : (vieux ? 'Pas de lecture depuis ' + age + ' minutes' : (GLY_T[tend] || '') + (ecart === null ? '' : ', ' + (ecart > 0 ? '+' : '') + fr(ecart, 1)))) + '</div>' +
+        '<div class="gl-s">mmol/L</div><div class="gl-t">' + (v === null ? 'Glycémie indisponible' : (vieux ? 'Pas de lecture depuis ' + K.duree(age) : (GLY_T[tend] || '') + (ecart === null ? '' : ', ' + (ecart > 0 ? '+' : '') + fr(ecart, 1)))) + '</div>' +
         '<div class="gl-s">' + (quand && age !== null && !vieux ? 'Lecture de ' + glyHm(quand) : '') + '</div>' +
         (vieux ? '' : '<div class="gl-f">' + propre(HA.valeur(e.glycemiePrevision) || '') + '</div><div class="gl-f">' + propre(HA.valeur(e.glycemieDepuis) || '') + '</div>') +
         '<div class="gl-bas"><div class="gl-s">Dernier épisode bas, 24 heures</div><div class="gl-d">' + (p.dernier_bas ? 'vers ' + glyHeure(p.dernier_bas) : 'aucun') + '</div></div></div>' +
@@ -990,7 +990,7 @@ window.Pages = (function () {
         if (o) { HA.appeler('media_player', 'select_source', u[2], { source: o.getAttribute('data-ms') }); return; }
         o = ev.target.closest('[data-mv]');
         if (o) {
-          c = o.getAttribute('data-mv'); id = e && e.attributes && typeof e.attributes.volume_level === 'number' ? Math.round(e.attributes.volume_level * 100) : 0;
+          c = o.getAttribute('data-mv'); id = e && e.attributes && typeof e.attributes.volume_level === 'number' ? Math.round(e.attributes.volume_level * 100) : null;
           if (voulu && voulu.id === u[2] && Date.now() < voulu.fin) { id = voulu.pct; }
           if (c === 'prec') { HA.appeler('media_player', 'media_previous_track', u[2]); }
           else if (c === 'suiv') { HA.appeler('media_player', 'media_next_track', u[2]); }
@@ -1002,8 +1002,7 @@ window.Pages = (function () {
             }
             o.classList.remove('confirme'); HA.appeler('media_player', 'toggle', u[2]);
           }
-          else if (c === 'moins') { volumeMedia(t, id - 3); }
-          else if (c === 'plus') { volumeMedia(t, id + 3); }
+          else if (c === 'moins' || c === 'plus') { id = K.volumeApres(id, c === 'plus' ? 3 : -3); if (id !== null) { volumeMedia(t, id); } }
           else if (c === 'glisse') { b = o.getBoundingClientRect(); volumeMedia(t, (ev.clientX - b.left) / b.width * 100); }
         }
         return;

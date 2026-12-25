@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.77.2',
+    version: '0.78.0',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -77,8 +77,9 @@
     // and the text to speech engine, language and voice used to speak the answers.
     // Without a pipeline id, there is no microphone button.
     voix: over({ pipeline: '', nom: 'Assistant', mot: 'Hey Jarvis', tts: 'tts.google_ai_tts', langue: 'fr-FR', voix: '',
-      // Said at the wake word instead of the chime (0.77.0). No texte: the chime.
-      salut: { tts: 'tts.lexie_tts_rapide', langue: 'fr-CA', voix: 'fr-ca-tutor-1', texte: 'Kosser tu veux encore, maudit fatigant?!', volume: 0.6 } }, L.voix),
+      // Said at the wake word instead of the chime (0.77.0): { tts, langue, voix, texte, volume }, set in local.js.
+      // Without it: the chime.
+      salut: null }, L.voix),
     // Glucose thresholds in mmol/L, read from Home Assistant helpers. Without an answer, no colour is guessed.
     seuils: {
       lu: function (id) { var v = window.HA ? HA.nombre(id) : null; return v === null ? NaN : v; },
@@ -1566,7 +1567,27 @@ window.Commun = (function () {
   // Only digits and the colon are kept: this text goes into the page as is.
   function heureHA(t) { return t ? String(t).replace(/[^0-9:]/g, '').replace(/^0/, '').replace(':', ' h ') : ''; }
 
-  return { propre: propre, variable: variable, pourcent: pourcent, fleche: fleche, glyY: glyY, courbeGly: courbeGly, lecturesGly: lecturesGly, TROU: TROU, heureHA: heureHA, el: el, texte: texte, fr: fr, degres: degres, echelle: echelle, horloge: horloge, chaqueMinute: chaqueMinute, decor: decor, meteo: meteo,
+  // Minutes without a reading, in words: "47 minutes", then "3 h" or "1 h 41".
+  function duree(min) {
+    var h = Math.floor(min / 60), m = min % 60;
+    return min < 60 ? min + ' minutes' : h + ' h' + (m ? ' ' + (m < 10 ? '0' : '') + m : '');
+  }
+  // Volume after a tap on + or - (level and step in %). Unknown level (null): null, nothing is sent, because counting
+  // from 0 would set the device to 3 % or mute it.
+  function volumeApres(niveau, pas) { return typeof niveau === 'number' ? Math.max(0, Math.min(100, niveau + pas)) : null; }
+  // Watches a sound being played: calls bloque(started) once if it has not moved for "depart" seconds before its first
+  // sound, or for "gel" seconds after it. Returns the function that stops watching.
+  function surveillerSon(son, depart, gel, bloque) {
+    var vu = 0, calme = 0, t = window.setInterval(function () {
+      var p = son.currentTime || 0;
+      if (p > vu) { vu = p; calme = 0; return; }
+      calme++;
+      if (calme >= (vu ? gel : depart)) { window.clearInterval(t); bloque(vu > 0); }
+    }, 1000);
+    return function () { window.clearInterval(t); };
+  }
+
+  return { duree: duree, volumeApres: volumeApres, surveillerSon: surveillerSon, propre: propre, variable: variable, pourcent: pourcent, fleche: fleche, glyY: glyY, courbeGly: courbeGly, lecturesGly: lecturesGly, TROU: TROU, heureHA: heureHA, el: el, texte: texte, fr: fr, degres: degres, echelle: echelle, horloge: horloge, chaqueMinute: chaqueMinute, decor: decor, meteo: meteo,
     alertes: alertes, popupAvis: popupAvis, fermerAvis: fermerAvis, identifiants: identifiants, cache: cache, defile: defile, iconeMeteo: iconeMeteo, JOURS: JOURS, MOIS: MOIS, METEO: METEO };
 })();
 
@@ -1617,7 +1638,7 @@ window.Commun = (function () {
     el('gly').className = (vieux ? 'vieux' : '') + etat;
     el('gly-c').className = vieux ? 'cache' : etat;
     texte('gly-v', v === null ? '?' : fr(v, 1));
-    texte('gly-age', v === null ? 'Glycémie indisponible' : (vieux ? 'Pas de lecture depuis ' + age + ' minutes' : (age === null ? '' : 'Lecture de ' + hm(quand))));
+    texte('gly-age', v === null ? 'Glycémie indisponible' : (vieux ? 'Pas de lecture depuis ' + K.duree(age) : (age === null ? '' : 'Lecture de ' + hm(quand))));
     el('gly-age').className = vieux ? 'vieux' : '';
     f = K.fleche(tendance);
     html('fleches', f); el('fleches').setAttribute('class', f ? '' : 'cache');

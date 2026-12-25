@@ -267,6 +267,26 @@ window.Commun = (function () {
   // Only digits and the colon are kept: this text goes into the page as is.
   function heureHA(t) { return t ? String(t).replace(/[^0-9:]/g, '').replace(/^0/, '').replace(':', ' h ') : ''; }
 
-  return { propre: propre, variable: variable, pourcent: pourcent, fleche: fleche, glyY: glyY, courbeGly: courbeGly, lecturesGly: lecturesGly, TROU: TROU, heureHA: heureHA, el: el, texte: texte, fr: fr, degres: degres, echelle: echelle, horloge: horloge, chaqueMinute: chaqueMinute, decor: decor, meteo: meteo,
+  // Minutes without a reading, in words: "47 minutes", then "3 h" or "1 h 41".
+  function duree(min) {
+    var h = Math.floor(min / 60), m = min % 60;
+    return min < 60 ? min + ' minutes' : h + ' h' + (m ? ' ' + (m < 10 ? '0' : '') + m : '');
+  }
+  // Volume after a tap on + or - (level and step in %). Unknown level (null): null, nothing is sent, because counting
+  // from 0 would set the device to 3 % or mute it.
+  function volumeApres(niveau, pas) { return typeof niveau === 'number' ? Math.max(0, Math.min(100, niveau + pas)) : null; }
+  // Watches a sound being played: calls bloque(started) once if it has not moved for "depart" seconds before its first
+  // sound, or for "gel" seconds after it. Returns the function that stops watching.
+  function surveillerSon(son, depart, gel, bloque) {
+    var vu = 0, calme = 0, t = window.setInterval(function () {
+      var p = son.currentTime || 0;
+      if (p > vu) { vu = p; calme = 0; return; }
+      calme++;
+      if (calme >= (vu ? gel : depart)) { window.clearInterval(t); bloque(vu > 0); }
+    }, 1000);
+    return function () { window.clearInterval(t); };
+  }
+
+  return { duree: duree, volumeApres: volumeApres, surveillerSon: surveillerSon, propre: propre, variable: variable, pourcent: pourcent, fleche: fleche, glyY: glyY, courbeGly: courbeGly, lecturesGly: lecturesGly, TROU: TROU, heureHA: heureHA, el: el, texte: texte, fr: fr, degres: degres, echelle: echelle, horloge: horloge, chaqueMinute: chaqueMinute, decor: decor, meteo: meteo,
     alertes: alertes, popupAvis: popupAvis, fermerAvis: fermerAvis, identifiants: identifiants, cache: cache, defile: defile, iconeMeteo: iconeMeteo, JOURS: JOURS, MOIS: MOIS, METEO: METEO };
 })();
