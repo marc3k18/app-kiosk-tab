@@ -178,6 +178,8 @@ window.Scene = (function () {
       '<path class="hiver" d="M713 123 L776 151" stroke="#F4F7FE" stroke-width="5" stroke-linecap="round" opacity=".7"/><path class="hiver" d="M598 147 L661 175 L776 151" fill="none" stroke="#F4F7FE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>';
     // Light from the kids' room window on the asphalt (lit with lueur9, see lumiere).
     o += '<g class="lueur" id="lueur9-sol"><polygon points="636,104 678,95 744,140 650,164" fill="url(#spill)" filter="url(#b8)" opacity=".8"/></g>';
+    // What covers the asphalt under the car (0.79.0, set by scenery.js): slush during a thaw, a glaze after freezing rain.
+    o += '<polygon id="sol-entree" points="598,147 713,123 776,151 661,175" fill="#7C8494" opacity="0"/><path id="sol-traits" d="" fill="none" stroke="#59606F" stroke-width="6" stroke-linecap="round" opacity="0"/>';
     // The car, side view, facing the driveway window: always drawn (no detection).
     o += '<g id="auto1" transform="translate(610,8)">' + auto() + '</g>';
     // Kids' room: its name under the gable, on the same line as Driveway (a bit lower than the other names,

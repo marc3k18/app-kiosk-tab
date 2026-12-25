@@ -810,6 +810,8 @@ window.Scene = (function () {
       '<path class="hiver" d="M713 123 L776 151" stroke="#F4F7FE" stroke-width="5" stroke-linecap="round" opacity=".7"/><path class="hiver" d="M598 147 L661 175 L776 151" fill="none" stroke="#F4F7FE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>';
     // Light from the kids' room window on the asphalt (lit with lueur9, see lumiere).
     o += '<g class="lueur" id="lueur9-sol"><polygon points="636,104 678,95 744,140 650,164" fill="url(#spill)" filter="url(#b8)" opacity=".8"/></g>';
+    // What covers the asphalt under the car (0.79.0, set by scenery.js): slush during a thaw, a glaze after freezing rain.
+    o += '<polygon id="sol-entree" points="598,147 713,123 776,151 661,175" fill="#7C8494" opacity="0"/><path id="sol-traits" d="" fill="none" stroke="#59606F" stroke-width="6" stroke-linecap="round" opacity="0"/>';
     // The car, side view, facing the driveway window: always drawn (no detection).
     o += '<g id="auto1" transform="translate(610,8)">' + auto() + '</g>';
     // Kids' room: its name under the gable, on the same line as Driveway (a bit lower than the other names,
@@ -1362,8 +1364,9 @@ window.Vivant = (function () {
     // Snowbanks: deep snow on the ground, or a storm in progress. They rise with the centimetres fallen in the storm (0.79.0).
     if (e.blanc && (e.neige >= 6 || e.tempete >= 2)) {
       base = e.neige >= 6 ? e.neige : 3; t = Math.min(e.tempete, 20);
-      m += '<ellipse cx="400" cy="716" rx="345" ry="' + (8 + base + t * 0.7).toFixed(0) + '" fill="#F4F8FF"/>';
-      o += '<ellipse cx="930" cy="742" rx="' + (90 + t * 2).toFixed(0) + '" ry="' + (6 + base * 1.5 + t).toFixed(0) + '" fill="#F4F8FF"/><ellipse cx="30" cy="750" rx="' + (60 + t * 2).toFixed(0) + '" ry="' + (5 + base + t * 0.8).toFixed(0) + '" fill="#EEF3FD"/>';
+      // They only grow upwards: their foot stays where it was, clear of the room names.
+      m += '<ellipse cx="400" cy="' + (716 - t * 0.35).toFixed(0) + '" rx="345" ry="' + (8 + base + t * 0.35).toFixed(0) + '" fill="#F4F8FF"/>';
+      o += '<ellipse cx="930" cy="' + (742 - t * 0.5).toFixed(0) + '" rx="90" ry="' + (6 + base * 1.5 + t * 0.5).toFixed(0) + '" fill="#F4F8FF"/><ellipse cx="30" cy="' + (750 - t * 0.4).toFixed(0) + '" rx="60" ry="' + (5 + base + t * 0.4).toFixed(0) + '" fill="#EEF3FD"/>';
     }
     if (e.blanc && e.fraiche) {
       for (i = 0; i < 9; i++) { x = 495 + i * 13 + (i % 2 ? 5 : -5); m += '<ellipse cx="' + x + '" cy="' + (724 + i * 8.6).toFixed(0) + '" rx="4" ry="2.4" fill="#7F93C9" opacity=".55"/>'; }
@@ -1385,13 +1388,12 @@ window.Vivant = (function () {
       }
     }
     if (e.temp <= -15) { for (x = 104; x < 700; x += 31) { L = Math.round(entre(r, 14, 30)); m += '<path d="M' + x + ' 598 L' + (x + 3) + ' ' + (598 + L) + ' L' + (x + 6) + ' 598Z" fill="#E3ECFF" opacity=".92"/>'; } }
-    // Thaw (0.79.0): what is left of the icicles drips from the roof edge, and the driveway turns to slush.
+    // Thaw (0.79.0): what is left of the icicles drips from the roof edge (the slush of the driveway is under the car, see maj).
     if (e.degel) {
       for (x = 120; x < 700; x += 62) { L = Math.round(entre(r, 7, 13)); m += '<path d="M' + x + ' 598 L' + (x + 2.5) + ' ' + (598 + L) + ' L' + (x + 5) + ' 598Z" fill="#E3ECFF" opacity=".85"/>'; }
-      m += '<polygon points="698,713 813,689 876,717 761,741" fill="#7C8494" opacity=".5"/><path d="M730 708 L792 736 M786 696 L848 724" stroke="#59606F" stroke-width="6" stroke-linecap="round" opacity=".45" fill="none"/>';
     }
     // Snow on the car while it snows, thicker as the storm goes on (0.79.0); otherwise frosted windows at zero and below.
-    t = Math.min(e.tempete, 14);
+    t = Math.min(e.tempete, 14) * 0.6;
     if (/snowy/.test(e.meteo) || (e.blanc && e.tempete >= 1)) {
       m += '<g transform="translate(710,574)"><path d="M67 102 Q70 ' + (86 - t).toFixed(0) + ' 92 ' + (86 - t).toFixed(0) + ' Q114 ' + (86 - t).toFixed(0) + ' 117 102 Z" fill="#FFFFFF"/><path d="M40 127 Q44 ' + (116 - t * 0.6).toFixed(0) + ' 59 ' + (117 - t * 0.6).toFixed(0) + ' L60 122 Q47 122 45 128Z" fill="#FFFFFF"/></g>';
     } else if (e.temp <= 0) { m += '<g transform="translate(710,574)"><path d="M63 119 L73 106 Q75 104 78 104 H90 V119Z M94 104 H109 Q112 104 114 107 L120 119 H94Z" fill="#EAF2FF" opacity=".55"/></g>'; }
@@ -1399,7 +1401,6 @@ window.Vivant = (function () {
     if (e.verglas) {
       g = borne(0.3 + e.glace * 0.6, 0.3, 0.9);
       m += '<g transform="translate(710,574)" fill="none" stroke="#E6F4FF" stroke-linecap="round" opacity="' + g.toFixed(2) + '"><path d="M68 101 H116" stroke-width="3"/><path d="M42 125 Q46 117 59 118" stroke-width="2.5"/><path d="M72 103v6M84 103v9M97 103v5M110 103v8" stroke-width="1.6"/></g>';
-      m += '<polygon points="698,713 813,689 876,717 761,741" fill="#DCEBFF" opacity="' + (g * 0.55).toFixed(2) + '"/><path d="M735 712 l40 -9 M780 722 l46 -10" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="' + (g * 0.8).toFixed(2) + '" fill="none"/>';
       for (i = 0; i < 4; i++) {
         x = [210, 560, 760, 1090][i];
         o += '<ellipse cx="' + x + '" cy="' + (780 + i % 2 * 7) + '" rx="' + (70 + i * 10) + '" ry="5" fill="#E4F0FF" opacity="' + (g * 0.5).toFixed(2) + '"/><path d="M' + (x - 30) + ' ' + (778 + i % 2 * 7) + ' h34" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="' + (g * 0.8).toFixed(2) + '"/>';
@@ -1508,12 +1509,13 @@ window.Vivant = (function () {
     if (/^(neige|pluie)$/.test(e.vient.type) && e.vient.h <= 6) {
       c = melange(neige ? '#39425E' : '#161C30', neige ? '#C9D0DE' : '#4C546B', jourT);
       attr('f0', 'stop-color', c); attr('f1', 'stop-color', c);
-      k = borne(1 - e.vient.h / 7, 0.2, 0.95); x = gauche ? 150 : 1130;
-      o += '<g opacity="' + k.toFixed(2) + '" fill="url(#front)"><ellipse cx="' + x + '" cy="640" rx="' + (360 + k * 220).toFixed(0) + '" ry="' + (90 + k * 110).toFixed(0) + '"/><ellipse cx="' + (x + (gauche ? 300 : -300)) + '" cy="650" rx="' + (240 + k * 160).toFixed(0) + '" ry="' + (60 + k * 70).toFixed(0) + '"/></g>';
+      // The home screen hides the horizon behind the house and the squares: the bank towers from the side, well into the sky.
+      k = borne(1 - e.vient.h / 7, 0.2, 0.95); x = gauche ? -40 : 1320;
+      o += '<g opacity="' + k.toFixed(2) + '" fill="url(#front)"><ellipse cx="' + x + '" cy="600" rx="' + (420 + k * 260).toFixed(0) + '" ry="' + (230 + k * 200).toFixed(0) + '"/><ellipse cx="' + (x + (gauche ? 380 : -380)) + '" cy="640" rx="' + (300 + k * 160).toFixed(0) + '" ry="' + (110 + k * 110).toFixed(0) + '"/></g>';
     }
     if (e.vient.chute >= 3) {
       c = melange('#05070F', '#3A4158', jourT); attr('l0', 'stop-color', c); attr('l1', 'stop-color', c);
-      o += '<rect x="0" y="330" width="1280" height="330" fill="url(#lourd)" opacity="' + borne((e.vient.chute - 2) / 6, 0.25, 0.8).toFixed(2) + '"/>';
+      o += '<rect x="0" y="180" width="1280" height="480" fill="url(#lourd)" opacity="' + borne((e.vient.chute - 2) / 6, 0.25, 0.8).toFixed(2) + '"/>';
     }
     if (h.getAttribute('data-cle') !== o) { h.setAttribute('data-cle', o); h.innerHTML = o; }
   }
@@ -1691,6 +1693,10 @@ window.Vivant = (function () {
     }
     attr('n0', 'stop-color', f[0]); attr('n1', 'stop-color', f[1]); attr('sol2', 'fill', f[2]); attr('sol3', 'fill', f[3]);
     scene.classList.toggle('sol-fonce', !e.blanc);
+    // The driveway surface under the car (scene.js, 0.79.0): slush during a thaw, a glaze after freezing rain.
+    attr('sol-entree', 'fill', e.verglas ? '#DCEBFF' : '#7C8494'); attr('sol-entree', 'opacity', e.verglas ? (0.2 + e.glace * 0.4).toFixed(2) : (e.degel ? 0.55 : 0));
+    attr('sol-traits', 'd', e.verglas ? 'M635 146 l40 -9 M680 156 l46 -10' : 'M630 142 L692 170 M686 130 L748 158'); attr('sol-traits', 'stroke', e.verglas ? '#FFFFFF' : '#59606F');
+    attr('sol-traits', 'stroke-width', e.verglas ? 2 : 6); attr('sol-traits', 'opacity', e.verglas ? 0.6 : (e.degel ? 0.45 : 0));
     s = el('saison');
     if (s) {
       k = [e.blanc, e.mois, e.fraiche, e.mouille, e.temp <= -12, e.temp <= -15, e.temp <= 0, /snowy/.test(e.meteo), Math.round(e.neige), e.flaques, e.degel, e.verglas, Math.round(e.glace * 5), Math.round(e.tempete), /gelee/.test(e.rosee),
