@@ -674,6 +674,7 @@ body.en-ciel .v-ampoule { display: none; }
    the giant temperature gives them back, so the forecasts below are never cut. */
 .m-meteo .mm { font-size: var(--t4); max-width: 1220px; margin-top: 8px; }
 body.v-alerte .m-meteo .mt { font-size: 165px; }
+body.v-alerte .m-meteo .mi { margin: -16px 0; }
 .m-meteo .g-r { align-self: start; justify-self: end; width: 330px; height: 330px; margin-top: 4px; }
 .m-meteo .g-o { padding: 12px 0 0 8px; }
 .m-meteo .g-o .gi { gap: 26px; }
