@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-27: 0.79.7. Media page: artwork is back. Over HTTPS the browser refuses the plain http images of Home Assistant, so the page asks its own server for them (/pochette).
 - 2026-12-27: 0.79.6. Weather page: a tap on the radar opens it large again, over the whole page.
 - 2026-12-27: 0.79.5. Weather page: the radar is back. Over HTTPS the browser refuses the plain http image of Home Assistant, so the page asks its own server for it (/radar).
 - 2026-12-27: 0.79.4. Weather page: during an alert the hourly and seven day forecasts are no longer cut. The sentence runs up to the radar and the giant temperature is a little smaller while the banner is shown.

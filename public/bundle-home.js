@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.79.6',
+    version: '0.79.7',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -3315,9 +3315,15 @@ window.Pages = (function () {
     return id.split('.').pop();
   }
   function imageDe(u) {
-    var ids = [u[2]].concat(u[3] && u[3].android ? [u[3].android] : []), i, e, h;
+    var ids = [u[2]].concat(u[3] && u[3].android ? [u[3].android] : []), i, e, h, m;
     for (i = 0; i < ids.length; i++) {
       e = HA.etat(ids[i]); h = e && e.attributes ? String(e.attributes.entity_picture_local || e.attributes.entity_picture || '') : '';
+      // Over HTTPS the browser refuses the plain http image of Home Assistant: the page's own server relays it (/pochette, see deploy/).
+      if (window.location.protocol === 'https:') {
+        m = /\/api\/media_player_proxy\/(media_player\.[a-z0-9_]+)\?(.+)$/.exec(h);
+        if (m) { return '/pochette?id=' + m[1] + '&' + m[2]; }
+        continue;
+      }
       if (h.charAt(0) === '/') { h = C.ha.replace('ws://', 'http://').replace('/api/websocket', '') + h; }
       // Only images served by Home Assistant itself (the CSP allows no other image host).
       if (h.indexOf(C.ha.replace('ws://', 'http://').replace('/api/websocket', '') + '/') === 0) { return h; }
