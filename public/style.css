@@ -664,13 +664,16 @@ body.en-ciel .v-ampoule { display: none; }
 
 /* Weather, mockup E: the open sky. Giant temperature top left, radar top right,
    and everything else in a single glass strip at the bottom. Alerts are only in the banner at the top of the screen. */
-.m-meteo { grid-template-columns: 1.25fr 1fr; grid-template-rows: auto auto 1fr auto auto; grid-template-areas: "h r" "o r" ". ." "e j" "d d"; gap: 0; padding: 4px 8px 6px; }
+.m-meteo { grid-template-columns: 55.5% calc(44.5% - 350px) 350px; grid-template-rows: auto auto 1fr auto auto; grid-template-areas: "h h r" "o o r" ". . ." "e j j" "d d d"; gap: 0; padding: 4px 8px 6px; }
 .m-meteo .g-h { justify-content: flex-start; padding: 0 0 0 8px; }
 .m-meteo .mt { font-size: 190px; letter-spacing: -8px; }
 .m-meteo .mh { gap: 30px; }
 .m-meteo .mi { transform: scale(.8); margin: 0; }
 .m-meteo .mc { font-size: var(--t8); font-weight: 600; margin-top: 6px; }
-.m-meteo .mm { font-size: var(--t4); max-width: 900px; margin-top: 8px; }
+/* The sentence runs up to the radar: two lines instead of three. During an alert the banner takes 40 px from the page:
+   the giant temperature gives them back, so the forecasts below are never cut. */
+.m-meteo .mm { font-size: var(--t4); max-width: 1220px; margin-top: 8px; }
+body.v-alerte .m-meteo .mt { font-size: 165px; }
 .m-meteo .g-r { align-self: start; justify-self: end; width: 330px; height: 330px; margin-top: 4px; }
 .m-meteo .g-o { padding: 12px 0 0 8px; }
 .m-meteo .g-o .gi { gap: 26px; }
