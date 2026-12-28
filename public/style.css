@@ -1029,7 +1029,7 @@ body.veille.debranche #gly-v { color: var(--doux); }
 .tu.radar img { filter: invert(.92) hue-rotate(180deg) saturate(1.3) brightness(.95); top: -34px; height: calc(100% + 34px); }
 .tu.radar.plein img { top: 0; height: 100%; }
 /* Opened large, the radar's whole card grows over the page: enlarged alone, it stayed trapped inside its small card. */
-.m-meteo .g-r:has(.tu.radar.plein) { grid-area: auto; position: absolute; left: 24px; right: 24px; top: 4px; bottom: 6px; width: auto; height: auto; margin: 0; z-index: 6; }
+.m-meteo .g-r:has(.tu.radar.plein) { grid-area: auto; align-self: stretch; justify-self: stretch; position: absolute; left: 24px; right: 24px; top: 4px; bottom: 6px; width: auto; height: auto; margin: 0; z-index: 6; }
 .m-meteo .tu.radar.plein { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; box-shadow: none; }
 /* Weather: a single moon, the one of the animated icon. The scenery moon and sun hide on this page. */
 body.en-ciel #lune, body.en-ciel #astre-jour, body.en-ciel #lune-g { opacity: 0; }
