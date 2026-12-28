@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-27: 0.79.5. Weather page: the radar is back. Over HTTPS the browser refuses the plain http image of Home Assistant, so the page asks its own server for it (/radar).
 - 2026-12-27: 0.79.4. Weather page: during an alert the hourly and seven day forecasts are no longer cut. The sentence runs up to the radar and the giant temperature is a little smaller while the banner is shown.
 - 2026-12-27: 0.79.3. Weather page: the alert tile above the forecasts is removed, the banner at the top of the screen already shows it (a tap opens the full text). The hourly and seven day forecasts are no longer squashed during an alert.
 - 2026-12-27: 0.79.2. Screensaver: during a weather alert the glucose row gives back the height of the banner, so the curve no longer covers the outdoor temperature and the edge of the roof.

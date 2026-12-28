@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.79.4',
+    version: '0.79.5',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -3490,6 +3490,7 @@ window.Pages = (function () {
   }
 
   // Weather page radar: an image from Home Assistant. It changes slowly, a new image every minute is enough.
+  // Over HTTPS the browser refuses the plain http image of Home Assistant: the page's own server relays it (/radar, see deploy/).
   function radar() {
     var o, i, u, e, img, h;
     if (!ouverte) { return; }
@@ -3498,7 +3499,7 @@ window.Pages = (function () {
       u = o.tuiles[i]; img = el('rad' + i);
       if (u[0] !== 'radar' || !img) { continue; }
       e = HA.etat(u[2]);
-      if (e && e.attributes && e.attributes.access_token) { h = C.ha.replace('ws://', 'http://').replace('/api/websocket', '') + '/api/camera_proxy/' + u[2] + '?token=' + e.attributes.access_token + '&t=' + Math.floor(Date.now() / 60000); if (img.getAttribute('src') !== h) { img.src = h; } }
+      if (e && e.attributes && e.attributes.access_token) { h = (window.location.protocol === 'https:' ? '/radar?id=' + u[2] + '&token=' : C.ha.replace('ws://', 'http://').replace('/api/websocket', '') + '/api/camera_proxy/' + u[2] + '?token=') + e.attributes.access_token + '&t=' + Math.floor(Date.now() / 60000); if (img.getAttribute('src') !== h) { img.src = h; } }
     }
   }
 
