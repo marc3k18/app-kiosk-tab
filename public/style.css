@@ -298,8 +298,6 @@ body.en-ciel #heure, body.en-ciel #date, body.en-ciel #meteo, body.en-ciel #heur
 .m-meteo .gi { grid-template-columns: 1fr; grid-auto-rows: minmax(74px, auto); gap: 8px; }
 .m-meteo .tu { min-height: 74px; }
 .m-meteo .g-h { background: none; border: 0; }
-.m-meteo .g-v .gt { display: none; }
-.m-meteo .g-v .gi { gap: 12px; }
 .tu.mto { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 0; background: none; border: 0; overflow: visible; text-shadow: 0 2px 18px rgba(4, 8, 30, .6); }
 .mt { font-family: Fraunces, serif; font-weight: 300; font-size: 150px; line-height: .95; letter-spacing: -6px; }
 .mc { margin-top: 4px; }
@@ -592,10 +590,8 @@ button.tu:active, .opt:active, .p-onglet:active, .p-fermer:active, .ok:active, .
 #meteo, #heures, #mot { pointer-events: auto; }
 #meteo:active, #heures:active, #mot:active { transform: scale(.98); opacity: .75; }
 
-/* Weather on a single page: alerts (only if any), now, small radar, sun, 12 hours, 7 days, measurements. */
+/* Weather on a single page: now, small radar, sun, 12 hours, 7 days, measurements. */
 .g-r { grid-area: r; } .g-j { grid-area: j; }
-.m-meteo .gr.vide, .m-meteo .tu.texte.calme { display: none; }
-.m-meteo .g-v .gi { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 .m-meteo .g-h { overflow: hidden; }
 .m-meteo .g-o { justify-content: center; }
 .m-meteo .g-r .gi { grid-template-columns: 1fr; grid-template-rows: 1fr; grid-auto-rows: 0; flex: 1; }
@@ -624,8 +620,6 @@ button.tu:active, .opt:active, .p-onglet:active, .p-fermer:active, .ok:active, .
 .m-meteo { text-shadow: 0 1px 10px rgba(4, 8, 30, .6); }
 .m-meteo .gr { background: none; border: 0; border-radius: 0; padding: 0; }
 .m-meteo .gt { font-size: var(--t3); margin: 0 0 6px; color: #E3EAFA; opacity: .85; }
-.m-meteo .g-v { background: none; padding: 0; }
-.m-meteo .g-v .tu.texte { text-shadow: none; }
 .m-meteo .g-r { padding: 0; overflow: hidden; }
 .m-meteo .g-r .gi { height: 100%; }
 .tu.radar .tn { margin: 0 0 8px 8px; padding: 3px 12px; font-size: var(--t1); text-shadow: none; }
@@ -669,8 +663,8 @@ body.en-ciel .v-ampoule { display: none; }
 .m-meteo .g-d { margin-top: 4px; }
 
 /* Weather, mockup E: the open sky. Giant temperature top left, radar top right,
-   and everything else in a single glass strip at the bottom. Alerts, when there are any, sit right above the strip. */
-.m-meteo { grid-template-columns: 1.25fr 1fr; grid-template-rows: auto auto 1fr auto auto auto; grid-template-areas: "h r" "o r" ". ." "v v" "e j" "d d"; gap: 0; padding: 4px 8px 6px; }
+   and everything else in a single glass strip at the bottom. Alerts are only in the banner at the top of the screen. */
+.m-meteo { grid-template-columns: 1.25fr 1fr; grid-template-rows: auto auto 1fr auto auto; grid-template-areas: "h r" "o r" ". ." "e j" "d d"; gap: 0; padding: 4px 8px 6px; }
 .m-meteo .g-h { justify-content: flex-start; padding: 0 0 0 8px; }
 .m-meteo .mt { font-size: 190px; letter-spacing: -8px; }
 .m-meteo .mh { gap: 30px; }
@@ -685,7 +679,6 @@ body.en-ciel .v-ampoule { display: none; }
 .m-meteo .tu.astre .tn { font-size: var(--t3); font-weight: 500; }
 .m-meteo .tu.astre .te { font-size: var(--t1); }
 .m-meteo .th { font-size: var(--t5); margin-left: 4px; }
-.m-meteo .g-v { margin-bottom: 6px; }
 .m-meteo .g-e, .m-meteo .g-j, .m-meteo .g-d { border: 1px solid rgba(255, 255, 255, .3); text-shadow: none; }
 .m-meteo .g-e, .m-meteo .g-j { flex-direction: column; align-items: stretch; border-bottom: 0; }
 .m-meteo .g-e { border-right: 0; border-radius: 30px 0 0 0; padding: 16px 14px 14px 26px; }
@@ -1107,20 +1100,7 @@ body[data-avis="gris"] { --avis-bande: rgba(120, 128, 148, .25); --avis-carte: r
 .carte.alerte-meteo { background: var(--avis-carte); border-color: var(--avis-bord); color: var(--avis-texte); pointer-events: auto; transition: transform .15s, opacity .15s; }
 .carte.alerte-meteo .t { color: var(--avis-titre); }
 .carte.alerte-meteo::after { content: 'Touche pour lire \203A'; display: block; margin-top: 4px; font-size: var(--t2); font-weight: 600; opacity: .85; }
-.tu.texte.alerte-meteo { background: var(--avis-carte); border-color: var(--avis-bord); color: var(--avis-texte); transition: transform .15s, opacity .15s; }
-.tu.texte.alerte-meteo .ti { background: var(--avis-titre); color: var(--nuit); }
-.carte.alerte-meteo:active, .tu.texte.alerte-meteo:active { transform: scale(.98); opacity: .8; }
-/* Weather page: the alert fits on a thin line (60 px of the drawing): title and first line, the full text is in the popup.
-   The hours and the seven days keep all their room. */
-.m-meteo .g-v .gi { grid-auto-rows: auto; }
-.m-meteo .g-v .tu.texte.alerte-meteo { align-items: center; min-height: 60px; padding: 4px 22px 4px 10px; gap: 14px; }
-.m-meteo .g-v .tu.texte.alerte-meteo .ti { width: 44px; height: 44px; border-radius: 14px; }
-.m-meteo .g-v .tu.texte.alerte-meteo .tt { flex-direction: row; align-items: baseline; gap: 16px; min-width: 0; }
-.m-meteo .g-v .tu.texte.alerte-meteo .tn { flex: none; }
-.m-meteo .g-v .tu.texte.alerte-meteo .tx { min-width: 0; font-size: var(--t4); }
-.m-meteo .g-v .tu.texte.alerte-meteo .tx > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.m-meteo .g-v .tu.texte.alerte-meteo .tx > div:not(:first-child) { display: none; }
-.m-meteo .g-v .tu.texte.alerte-meteo::after { content: 'Touche pour lire \203A'; flex: none; font-size: var(--t3); font-weight: 600; pointer-events: none; }
+.carte.alerte-meteo:active { transform: scale(.98); opacity: .8; }
 /* Alert popup (Commun.popupAvis): above the whole screen. The left stroke takes the colour of each alert. */
 #p-avis { position: absolute; left: 0; top: 0; width: 1778px; height: 1000px; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(4, 8, 28, .66); animation: pp-fond .18s ease-out; }
 .pa { width: 1180px; max-height: 88%; display: flex; flex-direction: column; background: #141f4e; border: 2px solid var(--avis-bord); border-radius: 30px; box-shadow: 0 30px 80px rgba(0, 0, 0, .55); overflow: hidden; }

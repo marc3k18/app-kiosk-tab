@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.79.2',
+    version: '0.79.3',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -347,11 +347,9 @@
     ] },
 
     // A single page: it lets the living sky of the home screen show through (ciel: true), the panels float above it.
-    // Notices only appear if there are any; the radar is small, a tap opens it large.
+    // No notice tile here: the banner at the top of the screen already shows it (a tap opens the full text). The radar is small, a tap opens it large.
     'Météo': { onglets: [
       { nom: 'Maintenant', mise: 'meteo', ciel: true, tuiles: [
-        ['g', 'Avis', '', 'v'],
-        ['x', 'Température', 'sensor.tp_meteo_alerte_temperature', 'alerte-meteo'], ['x', 'Avis', 'sensor.tp_meteo_alerte_avis', 'alerte-meteo'], ['x', 'Vent', 'sensor.tp_meteo_alerte_vent', 'alerte-meteo'],
         ['g', '', '', 'h'], ['meteo', '', 'sensor.maison_temperature'],
         ['g', '', '', 'r'], ['radar', 'Radar', window.TABLETTE.entites.radar],
         // The next two sun events, in the order they come: [body, '', sun.sun, rank].
@@ -3709,9 +3707,6 @@ window.Pages = (function () {
       v = tuiles[n].querySelector('.te');
       v.classList.remove('df'); if (v.textContent !== texte) { v.textContent = texte; }
     }
-    // Weather notices: the group only appears if there is at least one.
-    c = el('p-grille') && el('p-grille').querySelector('.g-v');
-    if (c) { c.classList.toggle('vide', !c.querySelector('.tu.texte.alerte, .tu.texte.grave, .tu.texte.alerte-meteo')); }
   }
 
   // Weather page forecasts: requested on open, then every 10 minutes while the page stays open.
@@ -3884,7 +3879,6 @@ window.Pages = (function () {
         return;
       }
       if (ev.target.closest('#p-fermer')) { fermer(); return; }
-      if (ev.target.closest('.tu.texte.alerte-meteo')) { K.popupAvis(); return; }
       t = ouverte ? DEF[ouverte].onglets[onglet] : null;
       if (t && t.special === 'glycemie') {
         o = ev.target.closest('[data-glh]');

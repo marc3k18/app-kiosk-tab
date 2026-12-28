@@ -799,9 +799,6 @@ window.Pages = (function () {
       v = tuiles[n].querySelector('.te');
       v.classList.remove('df'); if (v.textContent !== texte) { v.textContent = texte; }
     }
-    // Weather notices: the group only appears if there is at least one.
-    c = el('p-grille') && el('p-grille').querySelector('.g-v');
-    if (c) { c.classList.toggle('vide', !c.querySelector('.tu.texte.alerte, .tu.texte.grave, .tu.texte.alerte-meteo')); }
   }
 
   // Weather page forecasts: requested on open, then every 10 minutes while the page stays open.
@@ -974,7 +971,6 @@ window.Pages = (function () {
         return;
       }
       if (ev.target.closest('#p-fermer')) { fermer(); return; }
-      if (ev.target.closest('.tu.texte.alerte-meteo')) { K.popupAvis(); return; }
       t = ouverte ? DEF[ouverte].onglets[onglet] : null;
       if (t && t.special === 'glycemie') {
         o = ev.target.closest('[data-glh]');

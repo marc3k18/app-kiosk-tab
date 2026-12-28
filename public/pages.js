@@ -192,11 +192,9 @@
     ] },
 
     // A single page: it lets the living sky of the home screen show through (ciel: true), the panels float above it.
-    // Notices only appear if there are any; the radar is small, a tap opens it large.
+    // No notice tile here: the banner at the top of the screen already shows it (a tap opens the full text). The radar is small, a tap opens it large.
     'Météo': { onglets: [
       { nom: 'Maintenant', mise: 'meteo', ciel: true, tuiles: [
-        ['g', 'Avis', '', 'v'],
-        ['x', 'Température', 'sensor.tp_meteo_alerte_temperature', 'alerte-meteo'], ['x', 'Avis', 'sensor.tp_meteo_alerte_avis', 'alerte-meteo'], ['x', 'Vent', 'sensor.tp_meteo_alerte_vent', 'alerte-meteo'],
         ['g', '', '', 'h'], ['meteo', '', 'sensor.maison_temperature'],
         ['g', '', '', 'r'], ['radar', 'Radar', window.TABLETTE.entites.radar],
         // The next two sun events, in the order they come: [body, '', sun.sun, rank].
