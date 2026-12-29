@@ -1410,8 +1410,9 @@ body.en-ciel .p-guirlande .v-ampoule { display: block; }
   animation: v-girouette var(--t, 3s) ease-in-out infinite alternate; will-change: transform; }
 @keyframes v-girouette { from { transform: scaleX(calc(var(--s, 1) - var(--a, .1))); } to { transform: scaleX(calc(var(--s, 1) + var(--a, .1))); } }
 /* Gusts: the firs lean from their base, and their string lights with them. */
-#sapins { transform-box: view-box; transform-origin: 0 712px; transition: transform 1.2s ease-in-out; }
-.v-sapins-lum { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 878px; transition: transform 1.2s ease-in-out; }
+/* will-change keeps the firs on their own layer all the time: creating and dropping that layer at each gust made the house, drawn after them, vanish for a frame. */
+#sapins { transform-box: view-box; transform-origin: 0 712px; transition: transform 1.2s ease-in-out; will-change: transform; }
+.v-sapins-lum { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 878px; transition: transform 1.2s ease-in-out; will-change: transform; }
 #sapins.v-plie, .v-sapins-lum.v-plie { transform: skewX(var(--plie, -3deg)); }
 /* What belongs to the house, the car and the firs is hidden with them on the Weather page. */
 body.en-ciel .v-chez, body.en-ciel .v-chez-svg { display: none; }
