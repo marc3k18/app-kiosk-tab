@@ -3,6 +3,7 @@
 Versions follow `MAJOR.MINOR.PATCH`. The version is shown in `VERSION` and `public/config.js`, and appended to every asset URL to bust the tablet cache.
 
 <!-- new entries below -->
+- 2026-12-29: 0.79.9. Lights page, Holiday tab: the yearly calendar switch is removed, it no longer exists in Home Assistant.
 - 2026-12-28: 0.79.8. Scenery: the house no longer flashes when the firs bend in the gusts
 - 2026-12-27: 0.79.7. Media page: artwork is back. Over HTTPS the browser refuses the plain http images of Home Assistant, so the page asks its own server for them (/pochette).
 - 2026-12-27: 0.79.6. Weather page: a tap on the radar opens it large again, over the whole page.

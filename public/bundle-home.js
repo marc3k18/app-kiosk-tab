@@ -13,7 +13,7 @@
   function over(a, b) { var k; for (k in b || {}) { if (Object.prototype.hasOwnProperty.call(b, k)) { a[k] = b[k]; } } return a; }
 
   window.TABLETTE = {
-    version: '0.79.8',
+    version: '0.79.9',
     ha: L.ha || 'ws://homeassistant.local:8123/api/websocket',
     // Rough location (town level, not the street address), used to know whether the moon is up.
     lieu: L.lieu || { lat: 45.5, lon: -73.6 },
@@ -251,9 +251,7 @@
         ['s', 'Thème extérieur', 'input_select.is_holiday_theme_exterieur', 'bande'],
         ['g', 'Intérieur', '', 'b'],
         ['i', 'Intérieur : principal', 'input_boolean.ib_holiday_indoor_master_switch'], ['i', 'Intérieur : auto', 'input_boolean.automatisation_holiday_light_indoor'],
-        ['s', 'Thème intérieur', 'input_select.is_holiday_theme_interieur', 'bande'],
-        ['g', 'Calendrier', '', 'c'],
-        ['i', 'Calendrier annuel', 'input_boolean.automatisation_holiday_annual_scheduled']
+        ['s', 'Thème intérieur', 'input_select.is_holiday_theme_interieur', 'bande']
       ] }
     ] },
 

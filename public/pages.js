@@ -96,9 +96,7 @@
         ['s', 'Thème extérieur', 'input_select.is_holiday_theme_exterieur', 'bande'],
         ['g', 'Intérieur', '', 'b'],
         ['i', 'Intérieur : principal', 'input_boolean.ib_holiday_indoor_master_switch'], ['i', 'Intérieur : auto', 'input_boolean.automatisation_holiday_light_indoor'],
-        ['s', 'Thème intérieur', 'input_select.is_holiday_theme_interieur', 'bande'],
-        ['g', 'Calendrier', '', 'c'],
-        ['i', 'Calendrier annuel', 'input_boolean.automatisation_holiday_annual_scheduled']
+        ['s', 'Thème intérieur', 'input_select.is_holiday_theme_interieur', 'bande']
       ] }
     ] },
 

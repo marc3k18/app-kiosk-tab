@@ -223,9 +223,8 @@ button.tu:active { border-color: rgba(255, 255, 255, .6); }
 /* Outdoor lights: large lanterns. */
 
 /* Holiday: outdoor and indoor side by side, the calendar below. */
-.m-fetes { grid-template-columns: 1fr 1fr; grid-template-areas: "a b" "c c"; }
+.m-fetes { grid-template-columns: 1fr 1fr; grid-template-areas: "a b"; }
 .m-fetes .gi { grid-template-columns: 1fr 1fr; }
-.m-fetes .g-c .gi { grid-template-columns: repeat(4, 1fr); }
 .g-a { grid-area: a; } .g-b { grid-area: b; } .g-c { grid-area: c; } .g-d { grid-area: d; } .g-h { grid-area: h; } .g-s { grid-area: s; } .g-e { grid-area: e; } .g-x { grid-area: x; } .g-v { grid-area: v; }
 
 /* Heating, Mode: the mode large at the top, four groups below. */
@@ -997,7 +996,7 @@ body.veille.debranche #gly-v { color: var(--doux); }
 #page:has(> .p-vie) .gr { background: #141A3C; }
 
 /* Holiday: the two top groups take the free height, with larger tiles and choices. */
-.m-fetes { grid-template-rows: 1fr auto; align-content: stretch; }
+.m-fetes { grid-template-rows: 1fr; align-content: stretch; }
 .m-fetes .g-a .gi, .m-fetes .g-b .gi { grid-auto-rows: minmax(150px, auto); align-content: space-evenly; flex: 1; }
 .m-fetes .tu { min-height: 150px; }
 .m-fetes .tu .tn { font-size: var(--t5); }
